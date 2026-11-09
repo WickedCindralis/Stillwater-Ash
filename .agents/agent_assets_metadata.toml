@@ -7,3 +7,18 @@ uri = "file://exports/stillwater-project.zip"
 type = "unspecified"
 title = "Stillwater — Full Project Files"
 description = "Complete copy of all Stillwater files, ready to upload into a new Replit project."
+logical_id = "420cb0a9-4c24-4961-84da-f16cb04d4dc3"
+
+[[outputs]]
+id = "cS_kVsGzZAWWEyV_Z70Dd"
+uri = "file://vector-memory-export.zip"
+type = "unspecified"
+title = "Vector Memory portable export"
+description = "Complete vector-memory folder plus WIRING-NOTES.md; no Ash data, backups, environment files, secrets, or connection-string values."
+logical_id = "d9020a2e-22c3-4f7e-9669-438cfe2955b7"
+content_hash = "sha256:a2349268f94cd802e0ab0310067449ca270e3af2661fd4f92e4bc7dd54889d7e"
+size = 45565
+mtime_ms = 1794243422011
+storage_uri = "gcs://replit-rams-assets-janeway/rams/assets/repl:43cd572c-e7b8-4434-82f6-38592ab1fe3f/d9020a2e-22c3-4f7e-9669-438cfe2955b7/9b04f29a-3792-4fcf-b4a0-3eb83b4456d1"
+storage_version_token = "1794243428544972"
+content_type = "application/octet-stream"

@@ -1305,6 +1305,7 @@ router.get("/system", requireAuth, async (_req, res): Promise<void> => {
   const pingIntervalMs = await ashBridge.getEffectivePingIntervalMs();
   const heartbeatIntervalMs = await ashBridge.getEffectiveHeartbeatIntervalMs();
   res.json({
+    name: state.name,
     buildName: process.env["BUILD_NAME"] || "stillwater-dev",
     status: state.status,
     pingIntervalMs,

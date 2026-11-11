@@ -49,6 +49,7 @@ export interface AshActivity {
 }
 
 export interface SystemInfo {
+  name: string;
   buildName: string;
   status: string;
   pingIntervalMs: number;

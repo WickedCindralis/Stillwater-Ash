@@ -3,7 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { SystemInfo } from "@/lib/types";
-import { ArrowLeft, Gauge as GaugeIcon, Server } from "lucide-react";
+import { ArrowLeft, Gauge as GaugeIcon, Heart, Server } from "lucide-react";
 import AlertsCard from "@/components/AlertsCard";
 
 const GAUGE_MAX = 39;
@@ -98,6 +98,24 @@ export default function NorthflankPage() {
     ? system.pingIntervalMs * 3
     : 5 * 60_000;
   const staleHeartbeat = Boolean(system && (!lastBeat || now - lastBeat > heartbeatTimeout));
+  const heartbeatFresh = Boolean(lastBeat && now - lastBeat <= heartbeatTimeout);
+  const heartbeatAge = !lastBeat
+    ? "never"
+    : now - lastBeat < 60_000
+      ? `${Math.max(0, Math.floor((now - lastBeat) / 1000))}s ago`
+      : now - lastBeat < 60 * 60_000
+        ? `${Math.floor((now - lastBeat) / 60_000)}m ago`
+        : `${Math.floor((now - lastBeat) / (60 * 60_000))}h ago`;
+  const statusLabels: Record<string, string> = {
+    online: "AT EASE",
+    alert: "SEARCHING",
+    standby: "GUARDING",
+    busy: "BUSY",
+    dnd: "DND",
+    pressed: "PRESSED",
+    resting: "RESTING",
+  };
+  const ashStatus = statusLabels[system?.status?.toLowerCase() ?? ""] ?? system?.status?.toUpperCase() ?? "…";
 
   return (
     <div className="h-full overflow-y-auto bg-gradient-to-b from-black via-[#0d0a06] to-black">
@@ -113,6 +131,18 @@ export default function NorthflankPage() {
           </Link>
           <Server className="w-6 h-6 text-gold/80" />
           <h1 className="font-serif text-2xl text-gold" data-testid="text-northflank-title">Replit</h1>
+        </div>
+
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-black/50 px-4 py-3" data-testid="ash-heartbeat-status">
+          <span className="font-serif text-lg font-semibold text-gold">{system?.name?.replaceAll("_", " ") || "Ash Cindralis"}</span>
+          <span className="rounded-md bg-green-500/15 px-2 py-1 text-xs font-bold tracking-wide text-green-300">
+            {ashStatus}
+          </span>
+          <span className={`inline-flex items-center gap-1.5 text-sm ${heartbeatFresh ? "text-white/60" : "text-red-300"}`} title={system?.lastHeartbeat ?? "No heartbeat recorded"}>
+            <span className={`h-2 w-2 rounded-full ${heartbeatFresh ? "bg-emerald-400" : "bg-red-400"}`} />
+            <Heart className={`h-3.5 w-3.5 ${heartbeatFresh ? "fill-emerald-400 text-emerald-400" : "text-red-300"}`} aria-hidden="true" />
+            <span>{heartbeatAge}</span>
+          </span>
         </div>
 
         <AlertsCard />

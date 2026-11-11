@@ -109,7 +109,7 @@ export default function HomePage() {
             data-testid="link-home-northflank"
           >
             <Server className="w-5 h-5 text-gold/70 self-end -mb-6" />
-            <span className="font-serif text-2xl text-gold">Northflank</span>
+            <span className="font-serif text-2xl text-gold">REPLIT</span>
             <span className="text-xs text-white/40" data-testid="home-northflank-summary">
               {system
                 ? `Ping: ${system.selfPromptPaused === 1 ? "paused" : pingMinutes > 0 ? `every ${pingMinutes} min` : "off"} • ${system.buildName}`

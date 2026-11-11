@@ -2,6 +2,7 @@ import {
   db,
   ashState,
   ashMessages,
+  ashMessageAudio,
   ashDiaryEntries,
   ashChronicles,
   ashActivity,
@@ -61,10 +62,12 @@ export interface IStorage {
   updateState(patch: Partial<Omit<AshState, "id">>): Promise<AshState>;
   addTokenUsage(tokens: number): Promise<void>;
   appendAshNote(entry: string, maxWords: number): Promise<{ saved: boolean; wordCount: number }>;
-  getMessages(limit?: number, beforeId?: number): Promise<AshMessage[]>;
+  getMessages(limit?: number, beforeId?: number): Promise<Array<AshMessage & { ttsAudioAvailable: boolean }>>;
   getAllMessages(): Promise<AshMessage[]>;
   purgeMessagesKeepLast(keep: number): Promise<number>;
   getMessageById(id: number): Promise<AshMessage | null>;
+  saveMessageTtsAudio(id: number, audioBytes: Buffer): Promise<void>;
+  getMessageTtsAudio(id: number): Promise<Buffer | null>;
   createMessage(msg: InsertMessage): Promise<AshMessage>;
   getRecentHistory(limit: number): Promise<AshMessage[]>;
   getRecentStillwaterHistory(perRole: number): Promise<AshMessage[]>;
@@ -813,7 +816,7 @@ export class DbStorage implements IStorage {
     return { saved: false, wordCount: countWhitespaceWords(state.personaAshNotes) };
   }
 
-  async getMessages(limit = 200, beforeId?: number): Promise<AshMessage[]> {
+  async getMessages(limit = 200, beforeId?: number): Promise<Array<AshMessage & { ttsAudioAvailable: boolean }>> {
     // The live chat only ever shows direct exchange between Wicked and Ash.
     // Proactive reflective-window output lives in the diary, not here.
     // `beforeId` pages further back in history (messages older than that id).
@@ -826,7 +829,16 @@ export class DbStorage implements IStorage {
       .where(where)
       .orderBy(desc(ashMessages.id))
       .limit(limit);
-    return rows.reverse();
+    const messages = rows.reverse();
+    if (messages.length === 0) return [];
+    const audioRows = await db.select({ messageId: ashMessageAudio.messageId })
+      .from(ashMessageAudio)
+      .where(inArray(ashMessageAudio.messageId, messages.map((message) => message.id)));
+    const audioMessageIds = new Set(audioRows.map((row) => row.messageId));
+    return messages.map((message) => ({
+      ...message,
+      ttsAudioAvailable: audioMessageIds.has(message.id),
+    }));
   }
 
   async getAllMessages(): Promise<AshMessage[]> {
@@ -862,6 +874,27 @@ export class DbStorage implements IStorage {
       .where(eq(ashMessages.id, id))
       .limit(1);
     return rows[0] ?? null;
+  }
+
+  async saveMessageTtsAudio(id: number, audioBytes: Buffer): Promise<void> {
+    const message = await this.getMessageById(id);
+    if (!message || message.role !== "ash" || message.source !== "private_message") {
+      throw new Error("TTS audio can only be saved for an Ash chat message");
+    }
+    await db.insert(ashMessageAudio)
+      .values({ messageId: id, audioBytes })
+      .onConflictDoUpdate({
+        target: ashMessageAudio.messageId,
+        set: { audioBytes, createdAt: new Date() },
+      });
+  }
+
+  async getMessageTtsAudio(id: number): Promise<Buffer | null> {
+    const rows = await db.select({ audioBytes: ashMessageAudio.audioBytes })
+      .from(ashMessageAudio)
+      .where(eq(ashMessageAudio.messageId, id))
+      .limit(1);
+    return rows[0]?.audioBytes ?? null;
   }
 
   async createMessage(

@@ -49,7 +49,7 @@ interface VoiceCallOptions {
   messages: AshMessage[];
   voiceId?: string;
   isSpeaking: boolean;
-  speak: (text: string, volume: number) => Promise<void>;
+  speak: (text: string, volume: number, messageId?: number) => Promise<void>;
   stopSpeaking: () => void;
   sendTranscript: (text: string) => Promise<void>;
 }
@@ -268,7 +268,7 @@ export function useCellVoiceCall({
     try {
       while (activeRef.current && generation === generationRef.current && queueRef.current.length > 0) {
         const reply = queueRef.current.shift()!;
-        await speakRef.current(reply.content, volumeRef.current);
+        await speakRef.current(reply.content, volumeRef.current, reply.id);
         playbackCompleted = true;
       }
     } catch {

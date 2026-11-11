@@ -3,6 +3,7 @@ import {
   text,
   serial,
   integer,
+  customType,
   timestamp,
   varchar,
   json,
@@ -13,6 +14,10 @@ import {
 import { createInsertSchema } from "drizzle-zod";
 import { sql } from "drizzle-orm";
 import { z } from "zod/v4";
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => "bytea",
+});
 
 // Single-row state table for Ash. Table names are prefixed with ash_ so the
 // container can safely share a database without colliding with other apps.
@@ -209,6 +214,13 @@ export const ashMessages = pgTable("ash_messages", {
   imageUrl: text("image_url").notNull().default(""),
   source: text("source").notNull().default("private_message"), // "private_message" | "self_prompt"
   createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const ashMessageAudio = pgTable("ash_message_audio", {
+  messageId: integer("message_id").primaryKey()
+    .references(() => ashMessages.id, { onDelete: "cascade" }),
+  audioBytes: bytea("audio_bytes").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 // Map screenshot activities to the canonical chat message that produced them.

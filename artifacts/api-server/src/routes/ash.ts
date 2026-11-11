@@ -32,6 +32,7 @@ import {
   acknowledgeAllAshAlerts,
   acknowledgeAshAlert,
   listAshAlerts,
+  reportAshDatabaseFailure,
 } from "../lib/ash/alerts";
 import { playWickedMove, startNewGame, resignGame, setGamePaused, ChessError } from "../lib/ash/chess";
 import { playWickedDrop, startNewConnect4Game, resignConnect4Game, setConnect4Paused, Connect4Error } from "../lib/ash/connect4";
@@ -782,11 +783,37 @@ router.post("/messages/purge", requireAuth, async (_req, res): Promise<void> => 
   res.json({ removed });
 });
 
-// ── ElevenLabs TTS (streaming, Summer Palace pathing) ──
-// Client POSTs { text }; the server looks up Ash's voice from ash_state and
-// pipes the streaming MP3 straight through. The API key never leaves the server.
+router.head("/messages/:id/audio", requireAuth, async (req, res): Promise<void> => {
+  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = Number(rawId);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    res.sendStatus(400);
+    return;
+  }
+  res.sendStatus(await storage.getMessageTtsAudio(id) ? 200 : 404);
+});
+
+router.get("/messages/:id/audio", requireAuth, async (req, res): Promise<void> => {
+  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = Number(rawId);
+  if (!Number.isSafeInteger(id) || id <= 0) {
+    res.status(400).json({ error: "Invalid message id" });
+    return;
+  }
+  const audio = await storage.getMessageTtsAudio(id);
+  if (!audio) {
+    res.status(404).json({ error: "No saved TTS audio for this message" });
+    return;
+  }
+  res.setHeader("Content-Type", "audio/mpeg");
+  res.setHeader("Cache-Control", "private, no-store");
+  res.send(audio);
+});
+
+// ── ElevenLabs TTS ──
+// Generated audio is linked to its Ash message for later replay.
 router.post("/tts", requireAuth, async (req, res): Promise<void> => {
-  const { text } = req.body || {};
+  const { text, messageId } = req.body || {};
   if (!text || typeof text !== "string") {
     res.status(400).json({ error: "Missing text" });
     return;
@@ -794,6 +821,28 @@ router.post("/tts", requireAuth, async (req, res): Promise<void> => {
   if (text.length > 5000) {
     res.status(400).json({ error: "Text too long (max 5000 chars)" });
     return;
+  }
+  let linkedMessageId: number | undefined;
+  if (messageId !== undefined) {
+    linkedMessageId = Number(messageId);
+    if (!Number.isSafeInteger(linkedMessageId) || linkedMessageId <= 0) {
+      res.status(400).json({ error: "Invalid message id" });
+      return;
+    }
+    const message = await storage.getMessageById(linkedMessageId);
+    if (!message || message.role !== "ash" || message.source !== "private_message" ||
+        message.content.slice(0, 5000) !== text) {
+      res.status(404).json({ error: "Ash message not found or text does not match" });
+      return;
+    }
+    const savedAudio = await storage.getMessageTtsAudio(linkedMessageId);
+    if (savedAudio) {
+      res.setHeader("Content-Type", "audio/mpeg");
+      res.setHeader("Cache-Control", "private, no-store");
+      res.setHeader("X-Ash-Audio-Saved", "true");
+      res.send(savedAudio);
+      return;
+    }
   }
   const apiKey = process.env["ELEVENLABS_API_KEY"];
   if (!apiKey) {
@@ -803,7 +852,9 @@ router.post("/tts", requireAuth, async (req, res): Promise<void> => {
   // Abort the upstream ElevenLabs request if the browser goes away so we
   // don't keep burning generation quota for nobody.
   const upstreamAbort = new AbortController();
-  res.on("close", () => upstreamAbort.abort());
+  res.on("close", () => {
+    if (!res.writableEnded) upstreamAbort.abort();
+  });
   try {
     const state = await storage.getState();
     const voiceId = state.voiceId;
@@ -830,18 +881,33 @@ router.post("/tts", requireAuth, async (req, res): Promise<void> => {
     );
     if (!response.ok || !response.body) {
       const err = response.body ? await response.text() : "no body";
-      console.error("[tts] ElevenLabs error:", response.status, err.substring(0, 200));
+      req.log.error({ status: response.status, error: err.substring(0, 200) }, "ElevenLabs TTS request failed");
       res.status(502).json({ error: `TTS failed: ${err.substring(0, 200)}` });
       return;
     }
     res.setHeader("Content-Type", "audio/mpeg");
-    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Cache-Control", "private, no-store");
     const { Readable } = await import("stream");
     const { pipeline } = await import("stream/promises");
-    await pipeline(Readable.fromWeb(response.body as never), res);
+    if (linkedMessageId === undefined) {
+      await pipeline(Readable.fromWeb(response.body as never), res);
+      return;
+    }
+    const [playbackBody, persistenceBody] = response.body.tee();
+    const persistAudio = (async () => {
+      try {
+        const audioBytes = Buffer.from(await new Response(persistenceBody).arrayBuffer());
+        await storage.saveMessageTtsAudio(linkedMessageId, audioBytes);
+      } catch (error) {
+        req.log.error({ err: error, messageId: linkedMessageId }, "Could not save generated TTS audio");
+        await reportAshDatabaseFailure(error, "save message TTS audio");
+      }
+    })();
+    await pipeline(Readable.fromWeb(playbackBody as never), res);
+    await persistAudio;
   } catch (e) {
     if (upstreamAbort.signal.aborted) return; // client hung up — nothing to report
-    console.error("[tts] Error:", e instanceof Error ? e.message : e);
+    req.log.error({ err: e }, "ElevenLabs TTS request failed");
     if (!res.headersSent) {
       res.status(500).json({ error: "TTS request failed" });
     } else {

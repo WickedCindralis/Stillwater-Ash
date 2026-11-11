@@ -85,6 +85,7 @@ export interface AshMessage {
   imageUrl: string;
   source: string;
   createdAt: string;
+  ttsAudioAvailable?: boolean;
 }
 
 export interface AshChessGame {

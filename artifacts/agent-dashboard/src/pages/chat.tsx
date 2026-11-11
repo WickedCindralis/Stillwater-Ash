@@ -654,6 +654,17 @@ export default function ChatPage() {
                     </button>
                   )}
                   {m.content && <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{m.content}</p>}
+                  {m.ttsAudioAvailable && (
+                    <audio
+                      controls
+                      preload="none"
+                      controlsList="nodownload"
+                      src={`/api/messages/${m.id}/audio`}
+                      aria-label={`Replay Ash's audio for message ${m.id}`}
+                      className="mt-2 h-9 max-w-full"
+                      data-testid={`audio-message-${m.id}`}
+                    />
+                  )}
                 </CopyableMessage>
               </div>
               </div>

@@ -110,7 +110,7 @@ export default function CellPage() {
   // Stop speech (and abort the request) when leaving the page.
   useEffect(() => stopSpeaking, [stopSpeaking]);
 
-  const speak = useCallback(async (text: string, playbackVolume = 1) => {
+  const speak = useCallback(async (text: string, playbackVolume = 1, messageId?: number) => {
     if (!text.trim()) return;
     stopSpeaking();
     setTtsError("");
@@ -133,7 +133,7 @@ export default function CellPage() {
       audioRef.current = null;
     };
     try {
-      const res = await apiRequest("POST", "/api/tts", { text: text.substring(0, 5000) });
+      const res = await apiRequest("POST", "/api/tts", { text: text.substring(0, 5000), messageId });
       if (!alive()) { abort.abort(); return; }
       const MS = (window as unknown as { ManagedMediaSource?: typeof MediaSource }).ManagedMediaSource || window.MediaSource;
       const canStream = MS && typeof MS.isTypeSupported === "function" && MS.isTypeSupported("audio/mpeg") && res.body;
@@ -196,6 +196,20 @@ export default function CellPage() {
         try { await audio.play(); } catch { cleanup(url); }
       }
       await playbackFinished;
+      if (messageId !== undefined && alive()) {
+        try {
+          const savedAudio = await apiRequest("HEAD", `/api/messages/${messageId}/audio`);
+          if (savedAudio.ok) {
+            queryClient.setQueryData<AshMessage[]>(["/api/messages"], (current) =>
+              current?.map((item) => item.id === messageId ? { ...item, ttsAudioAvailable: true } : item),
+            );
+          } else {
+            setTtsError("Audio played, but it could not be saved for replay.");
+          }
+        } catch {
+          setTtsError("Audio played, but its saved copy could not be confirmed.");
+        }
+      }
     } catch (error) {
       if (!alive()) { cleanup(); return; }
       const raw = error instanceof Error ? error.message : "";
@@ -305,7 +319,7 @@ export default function CellPage() {
     }
     if (ttsEnabled && last.role === "ash" && last.content && last.id !== lastSpokenIdRef.current) {
       lastSpokenIdRef.current = last.id;
-      speak(last.content);
+      void speak(last.content, 1, last.id);
     } else if (last.id > (lastSpokenIdRef.current ?? 0)) {
       lastSpokenIdRef.current = last.id;
     }
@@ -477,6 +491,17 @@ export default function CellPage() {
                 <img src={m.imageUrl} alt="shared" className="rounded-lg mb-1.5 max-h-64" data-testid={`img-cell-${m.id}`} />
               )}
               {m.content && <p className="whitespace-pre-wrap text-lg leading-relaxed">{m.content}</p>}
+              {m.ttsAudioAvailable && (
+                <audio
+                  controls
+                  preload="none"
+                  controlsList="nodownload"
+                  src={`/api/messages/${m.id}/audio`}
+                  aria-label={`Replay Ash's audio for message ${m.id}`}
+                  className="mt-2 h-9 max-w-full"
+                  data-testid={`audio-message-${m.id}`}
+                />
+              )}
             </CopyableMessage>
           </div>
           </div>

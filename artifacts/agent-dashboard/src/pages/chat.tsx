@@ -13,6 +13,7 @@ import ChessPanel from "@/components/chess-panel";
 import throneDamask from "@/assets/throne-damask.jpg";
 import Connect4Panel from "@/components/connect4-panel";
 import AshHeartbeatIndicator from "@/components/ash-heartbeat-indicator";
+import CopyableMessage from "@/components/copyable-message";
 
 type SendMessageResponse = {
   wickedMessage: AshMessage;
@@ -625,7 +626,9 @@ export default function ChatPage() {
                 className={`flex ${m.role === "wicked" ? "justify-end" : "justify-start"}`}
                 data-testid={`message-${m.id}`}
               >
-                <div
+                <CopyableMessage
+                  content={m.content}
+                  buttonTestId={`button-copy-message-${m.id}`}
                   className={`max-w-[75%] rounded-2xl px-4 py-2.5 ${
                     m.role === "wicked"
                       ? "bg-gold/15 border border-gold/25 text-white"
@@ -634,7 +637,7 @@ export default function ChatPage() {
                       : "bg-white/5 border border-white/10 text-white/90"
                   }`}
                 >
-                  <div className="text-[10px] text-white/30 mb-1" data-testid={`stamp-message-${m.id}`}>
+                  <div className="pr-8 text-[10px] text-white/30 mb-1" data-testid={`stamp-message-${m.id}`}>
                     {messageStamp(m)}
                   </div>
                   {m.source === "self_prompt" && (
@@ -651,7 +654,7 @@ export default function ChatPage() {
                     </button>
                   )}
                   {m.content && <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{m.content}</p>}
-                </div>
+                </CopyableMessage>
               </div>
               </div>
             ))}

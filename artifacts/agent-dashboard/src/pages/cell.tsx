@@ -7,6 +7,7 @@ import type { AshMessage, AshState } from "@/lib/types";
 import { useCellVoiceCall } from "@/hooks/useCellVoiceCall";
 import CellVoiceCallBar from "@/components/cell-voice-call-bar";
 import AshHeartbeatIndicator from "@/components/ash-heartbeat-indicator";
+import CopyableMessage from "@/components/copyable-message";
 
 type SendMessageResponse = {
   wickedMessage: AshMessage;
@@ -455,7 +456,9 @@ export default function CellPage() {
               </div>
             )}
           <div className={`flex ${m.role === "wicked" ? "justify-end" : "justify-start"}`} data-testid={`cell-message-${m.id}`}>
-            <div
+            <CopyableMessage
+              content={m.content}
+              buttonTestId={`button-cell-copy-message-${m.id}`}
               className={`max-w-[82%] rounded-2xl px-3.5 py-2 ${
                 m.role === "wicked"
                   ? "bg-gold/15 border border-gold/25 text-white"
@@ -464,7 +467,7 @@ export default function CellPage() {
                   : "bg-white/8 border border-white/10 text-white/90"
               }`}
             >
-              <div className="text-[10px] text-white/30 mb-1" data-testid={`stamp-cell-${m.id}`}>
+              <div className="pr-8 text-[10px] text-white/30 mb-1" data-testid={`stamp-cell-${m.id}`}>
                 {messageStamp(m)}
               </div>
               {m.source === "self_prompt" && (
@@ -474,7 +477,7 @@ export default function CellPage() {
                 <img src={m.imageUrl} alt="shared" className="rounded-lg mb-1.5 max-h-64" data-testid={`img-cell-${m.id}`} />
               )}
               {m.content && <p className="whitespace-pre-wrap text-lg leading-relaxed">{m.content}</p>}
-            </div>
+            </CopyableMessage>
           </div>
           </div>
         ))}

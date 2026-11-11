@@ -13,6 +13,7 @@ import {
   ScrollText,
   Sparkles,
 } from "lucide-react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import {
   useBooks,
   useStory,
@@ -110,6 +111,55 @@ function Library({
 }) {
   const activeBookId = books.find((book) => book.runStatus === "running")?.id;
   const errorDetail = isError ? parseQueryError(error) : null;
+  const [showNewBookForm, setShowNewBookForm] = useState(false);
+  const [newBookTitle, setNewBookTitle] = useState("");
+  const [newBookPremise, setNewBookPremise] = useState("");
+  const [newBookError, setNewBookError] = useState("");
+  const [createdBookId, setCreatedBookId] = useState<string | null>(null);
+  const [isStartingBook, setIsStartingBook] = useState(false);
+
+  const handleCreateBook = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const title = newBookTitle.trim();
+    const normalizedTitle = title.replace(/\s+/g, " ").toLocaleLowerCase();
+    if (!title) return;
+    if (books.some((book) => book.title.replace(/\s+/g, " ").toLocaleLowerCase() === normalizedTitle)) {
+      setNewBookError("A book with that title already exists. Open it from the shelf instead.");
+      return;
+    }
+
+    setIsStartingBook(true);
+    setNewBookError("");
+    setCreatedBookId(null);
+    let createdId: string | null = null;
+    try {
+      const createResponse = await apiRequest("POST", "/api/story/books", {
+        title,
+        storyPacket: newBookPremise.trim(),
+      });
+      const created = (await createResponse.json()) as { id: string };
+      createdId = created.id;
+      await queryClient.invalidateQueries({ queryKey: ["/api/story/books"] });
+      await apiRequest("POST", `/api/story/books/${created.id}/write`, {
+        prompt: newBookPremise.trim()
+          ? "Write the opening chapter using the premise in this book's Story Packet."
+          : "Write the opening chapter of this book.",
+      });
+      await queryClient.invalidateQueries({ queryKey: ["/api/story/books"] });
+      setShowNewBookForm(false);
+      onOpen(created.id);
+    } catch (error) {
+      await queryClient.invalidateQueries({ queryKey: ["/api/story/books"] });
+      if (createdId) {
+        setCreatedBookId(createdId);
+        setNewBookError(`The book was saved, but Ash could not start writing: ${error instanceof Error ? error.message : String(error)}`);
+      } else {
+        setNewBookError(error instanceof Error ? error.message : String(error));
+      }
+    } finally {
+      setIsStartingBook(false);
+    }
+  };
 
   return (
     <div className="h-full min-h-0 overflow-y-auto bg-[#11100e] text-[#eee8dc]">
@@ -147,9 +197,26 @@ function Library({
                   The stories in progress, and the pages they’ve left behind.
                 </p>
               </div>
-              <div className="font-mono text-xs text-white/35">
-                <span className="text-[#d8bd70]">{books.length.toString().padStart(2, "0")}</span>
-                <span className="ml-2 uppercase tracking-[0.16em]">volumes</span>
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="font-mono text-xs text-white/35">
+                  <span className="text-[#d8bd70]">{books.length.toString().padStart(2, "0")}</span>
+                  <span className="ml-2 uppercase tracking-[0.16em]">volumes</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewBookTitle("");
+                    setNewBookPremise("");
+                    setNewBookError("");
+                    setCreatedBookId(null);
+                    setShowNewBookForm(true);
+                  }}
+                  className="inline-flex items-center gap-2 border border-[#c9a84c]/40 bg-[#c9a84c]/10 px-4 py-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#e0c76a] transition hover:bg-[#c9a84c]/20"
+                  data-testid="button-write-new-book"
+                >
+                  <Feather className="h-3.5 w-3.5" />
+                  WRITE NEW BOOK
+                </button>
               </div>
             </div>
           </div>
@@ -220,6 +287,89 @@ function Library({
           </div>
         )}
       </main>
+      {showNewBookForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4">
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="new-book-title"
+            className="w-full max-w-xl border border-[#c9a84c]/30 bg-[#141210] p-6 shadow-2xl sm:p-8"
+          >
+            <div className="mb-6 flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#c9a84c]/65">A new volume</p>
+                <h2 id="new-book-title" className="mt-2 font-serif text-3xl text-[#efe6d5]">Write a new book</h2>
+                <p className="mt-2 text-sm leading-6 text-white/45">Give Ash a title and an optional premise. He’ll begin the opening chapter.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowNewBookForm(false)}
+                disabled={isStartingBook}
+                className="px-2 py-1 text-xs uppercase tracking-widest text-white/45 hover:text-white disabled:opacity-40"
+                data-testid="button-cancel-new-book"
+              >
+                Cancel
+              </button>
+            </div>
+            <form onSubmit={handleCreateBook} className="space-y-5">
+              <div>
+                <label htmlFor="new-book-title-input" className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#c9a84c]/70">Book title</label>
+                <input
+                  id="new-book-title-input"
+                  value={newBookTitle}
+                  onChange={(event) => setNewBookTitle(event.target.value)}
+                  maxLength={500}
+                  required
+                  autoFocus
+                  placeholder="Name this book"
+                  className="w-full border border-white/10 bg-black/30 px-4 py-3 text-sm text-white outline-none placeholder:text-white/25 focus:border-[#c9a84c]/50"
+                  data-testid="input-new-book-title"
+                />
+              </div>
+              <div>
+                <label htmlFor="new-book-premise-input" className="mb-2 block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#c9a84c]/70">Premise or story packet</label>
+                <textarea
+                  id="new-book-premise-input"
+                  value={newBookPremise}
+                  onChange={(event) => setNewBookPremise(event.target.value)}
+                  maxLength={48000}
+                  rows={5}
+                  placeholder="A brief premise, outline, cast, or world details (optional)"
+                  className="w-full resize-y border border-white/10 bg-black/30 px-4 py-3 text-sm leading-6 text-white outline-none placeholder:text-white/25 focus:border-[#c9a84c]/50"
+                  data-testid="input-new-book-premise"
+                />
+              </div>
+              {newBookError && (
+                <div role="alert" className="border border-[#9d5d4b]/30 bg-[#9d5d4b]/[0.08] px-4 py-3 text-sm leading-6 text-[#e6b7a2]" data-testid="text-new-book-error">
+                  {newBookError}
+                  {createdBookId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowNewBookForm(false);
+                        onOpen(createdBookId);
+                      }}
+                      className="mt-3 block text-[10px] font-semibold uppercase tracking-widest text-[#e0c76a] hover:text-white"
+                      data-testid="button-open-created-book"
+                    >
+                      Open saved book
+                    </button>
+                  )}
+                </div>
+              )}
+              <button
+                type="submit"
+                disabled={isStartingBook || !newBookTitle.trim()}
+                className="inline-flex w-full items-center justify-center gap-2 border border-[#c9a84c]/40 bg-[#c9a84c]/10 px-4 py-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#e0c76a] transition hover:bg-[#c9a84c]/20 disabled:cursor-not-allowed disabled:opacity-45"
+                data-testid="button-submit-new-book"
+              >
+                {isStartingBook && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {isStartingBook ? "Starting Ash’s book…" : "WRITE NEW BOOK"}
+              </button>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

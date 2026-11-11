@@ -23,6 +23,19 @@ test("parses NEW with an optional premise", () => {
   });
 });
 
+test("parses the WRITE NEW BOOK command with an optional premise", () => {
+  assert.deepEqual(parseBookCommand("WRITE NEW BOOK: Glass Harbor | Two sisters return home."), {
+    kind: "new",
+    title: "Glass Harbor",
+    premise: "Two sisters return home.",
+  });
+  assert.deepEqual(parseBookCommand("WRITE NEW BOOK: Glass Harbor"), {
+    kind: "new",
+    title: "Glass Harbor",
+    premise: "",
+  });
+});
+
 test("preserves pipe characters after the title-premise separator", () => {
   assert.deepEqual(parseBookCommand("NEW: The Test | First | second"), {
     kind: "new",

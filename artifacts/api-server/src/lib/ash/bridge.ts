@@ -1257,7 +1257,7 @@ ${history.map((message) => `${message.role === "wicked" ? "Wicked" : "Ash"}: ${m
       } else if (door === "BOOKS") {
         const books = await storage.listBooks();
         const lines = books.map((book) => `- ${book.title} — last written ${book.lastWrittenAt ? book.lastWrittenAt.toLocaleDateString("en-US") : "never"}`);
-        page = `[AVAILABLE BOOKS]\n${lines.join("\n") || "(No books yet.)"}\n\nTo write, reply WRITE: <title>. To start a new book, reply NEW: <title>.`;
+        page = `[AVAILABLE BOOKS]\n${lines.join("\n") || "(No books yet.)"}\n\nTo write an existing book, reply WRITE: <title>. To start a new book, reply WRITE NEW BOOK: <title> | <premise>. Keep the premise brief; it may be empty.`;
       } else if (door === "HERALD") {
         const { sweepTheWalls, claimHeraldPacket } = await import("./herald");
         const sweep = await sweepTheWalls(false, trigger === "message" ? "message" : "schedule");

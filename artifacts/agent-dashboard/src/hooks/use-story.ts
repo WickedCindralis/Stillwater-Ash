@@ -48,7 +48,12 @@ export function useStory(bookId: string | null) {
   return useQuery<StoryResponse>({
     queryKey: [bookId ? `/api/story/books/${bookId}` : "/api/story/books/none"],
     enabled: Boolean(bookId),
-    refetchInterval: (query) => (query.state.data?.manuscript.status === "running" ? 3000 : false),
+    refetchInterval: (query) => {
+      const status = query.state.data?.manuscript.status;
+      if (status === "running") return 3000;
+      if (status === "idle") return 5000;
+      return false;
+    },
   });
 }
 

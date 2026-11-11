@@ -7,7 +7,7 @@ export function parseBookCommand(reply: string): BookCommand | null {
     const write = line.match(/^\s*WRITE:\s*(.+?)\s*$/iu);
     if (write?.[1]?.trim()) return { kind: "write", title: write[1].trim() };
 
-    const create = line.match(/^\s*NEW:\s*(.+?)\s*$/iu);
+    const create = line.match(/^\s*(?:WRITE\s+NEW\s+BOOK|NEW):\s*(.+?)\s*$/iu);
     if (!create?.[1]) continue;
     const [rawTitle, ...rawPremise] = create[1].split("|");
     const title = rawTitle?.trim() || "";

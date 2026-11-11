@@ -521,11 +521,6 @@ export default function ChatPage() {
       </header>
 
       <div className="px-4 py-2 border-b border-gold/15 bg-black/50 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" data-testid="panel-hangout">
-        <Monitor className="w-4 h-4 text-gold/70" />
-        <span className="text-white/75" data-testid="status-hangout">
-          Hangout: {hangout?.status === "active" ? "Active in Windows pop-out" : hangout?.status === "inviting" ? "Waiting for Ash's answer" : "Off"}
-          {hangout && !hangout.connected ? " · companion offline" : ""}
-        </span>
         {hangout?.status === "idle" ? (
           <button
             onClick={() => hangoutStartMutation.mutate()}

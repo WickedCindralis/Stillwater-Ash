@@ -11,6 +11,7 @@ export { searchMemories } from './search.js';
 export { addMemory } from './memories.js';
 export { memoryRouter } from './routes.js';
 export { runNightly } from './nightly.js';
+export { verifyHouse as verifyMemoryHouse } from './db.js';
 
 /**
  * Call once when the server starts, BEFORE anything else uses memory.

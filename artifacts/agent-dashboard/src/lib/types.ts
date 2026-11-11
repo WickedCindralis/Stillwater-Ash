@@ -62,6 +62,21 @@ export interface SystemInfo {
   tokensUsed: number;
 }
 
+export interface AshAlert {
+  id: number | string;
+  severity: "critical" | "warning" | "info";
+  type: string;
+  message: string;
+  details: string;
+  firstSeen: string;
+  lastSeen: string;
+  count: number;
+  acknowledged: boolean;
+  acknowledgedAt: string | null;
+  resolved: boolean;
+  resolvedAt: string | null;
+}
+
 export interface AshMessage {
   id: number;
   role: string;

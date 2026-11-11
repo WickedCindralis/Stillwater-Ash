@@ -28,6 +28,11 @@ import {
 } from "../lib/ash/hangout";
 import { ashBridge, type AshPacketPreview } from "../lib/ash/bridge";
 import { getAshRecallEnabled } from "../lib/ash/vector-memory";
+import {
+  acknowledgeAllAshAlerts,
+  acknowledgeAshAlert,
+  listAshAlerts,
+} from "../lib/ash/alerts";
 import { playWickedMove, startNewGame, resignGame, setGamePaused, ChessError } from "../lib/ash/chess";
 import { playWickedDrop, startNewConnect4Game, resignConnect4Game, setConnect4Paused, Connect4Error } from "../lib/ash/connect4";
 import { discordHerald } from "../lib/ash/discord";
@@ -53,6 +58,25 @@ declare module "express-session" {
 
 const router: IRouter = Router();
 router.use("/lovense", lovenseRouter);
+
+router.get("/alerts", requireAuth, async (_req, res): Promise<void> => {
+  const result = await listAshAlerts();
+  res.json(result);
+});
+
+router.post("/alerts/:id/acknowledge", requireAuth, async (req, res): Promise<void> => {
+  const changed = await acknowledgeAshAlert(String(req.params.id));
+  if (!changed) {
+    res.status(404).json({ error: "Alert not found" });
+    return;
+  }
+  res.json({ ok: true });
+});
+
+router.post("/alerts/acknowledge-all", requireAuth, async (_req, res): Promise<void> => {
+  await acknowledgeAllAshAlerts();
+  res.json({ ok: true });
+});
 
 const MAX_IMAGE_BYTES = 12 * 1024 * 1024; // 12MB decoded
 

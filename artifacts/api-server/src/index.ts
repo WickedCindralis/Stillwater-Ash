@@ -10,6 +10,17 @@ import { releaseExistingHeraldClaimsOnce } from "./lib/ash/herald";
 import { setVectorMemoryReady } from "./lib/ash/vector-memory";
 import { initMemory } from "./lib/ash/vector-memory-runtime.mjs";
 import { migrateLegacyStoryToBook } from "./lib/ash/story-library-migration";
+import { raiseAshAlert, resolveAshAlert } from "./lib/ash/alerts";
+import { pool } from "@workspace/db";
+
+pool.on("error", (error) => {
+  void raiseAshAlert(
+    "database_unreachable",
+    "critical",
+    "Stillwater's database is unreachable — the server may not be able to save changes.",
+    error.message,
+  );
+});
 
 const rawPort = process.env["PORT"];
 
@@ -26,11 +37,28 @@ if (Number.isNaN(port) || port <= 0) {
 }
 
 try {
-  await initMemory({ onCaptureEvent: (kind, message) => storage.logActivity(kind, message) });
+  await initMemory({
+    onCaptureEvent: async (kind, message) => {
+      if (kind === "memory_capture_failure") {
+        await raiseAshAlert("memory_summarization_failure", "warning", "Ash's background memory summary failed.", message);
+      } else {
+        await resolveAshAlert("memory_summarization_failure");
+      }
+      await storage.logActivity(kind, message);
+    },
+  });
   setVectorMemoryReady(true);
+  await resolveAshAlert("memory_initialization_failure");
+  await resolveAshAlert("memory_wrong_database");
   logger.info("Vector Memory initialized");
 } catch (err) {
   setVectorMemoryReady(false);
+  const detail = err instanceof Error ? err.message : String(err);
+  if (/WRONG DATABASE|WRONG HOUSE/i.test(detail)) {
+    await raiseAshAlert("memory_wrong_database", "critical", "Ash's memory is connected to the wrong database.", detail);
+  } else {
+    await raiseAshAlert("memory_initialization_failure", "warning", "Ash's memory system could not start.", detail);
+  }
   logger.error({ err }, "Vector Memory unavailable; starting Stillwater without memory");
 }
 
@@ -71,6 +99,7 @@ app.listen(port, async (err) => {
 
   ashBridge.start().catch((err) => {
     logger.error({ err }, "Ash bridge failed to start");
+    void raiseAshAlert("bridge_start_failure", "critical", "Ash's reply bridge failed to start.", err instanceof Error ? err.message : String(err));
   });
   discordHerald.start().catch((err) => {
     logger.error({ err }, "Discord Court Herald failed to start");

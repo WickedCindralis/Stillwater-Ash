@@ -1,5 +1,6 @@
 import type { InsertChronicle, AshChronicle } from "@workspace/db";
 import { storage } from "./storage";
+import { raiseAshAlert, resolveAshAlert } from "./alerts";
 export { buildChronicleContext } from "./chronicle-format";
 import { buildChronicleContext } from "./chronicle-format";
 
@@ -69,34 +70,48 @@ async function request(url: string, token: string, init: RequestInit): Promise<R
 }
 
 export async function receiveBlackthornChronicles(): Promise<AshChronicle[]> {
-  const config = configured();
-  if (!config) return [];
-  const response = await request(`${config.baseUrl}${INBOX_PATH}`, config.token, { method: "GET" });
-  if (!response.ok) throw new Error(`Blackthorn chronicle fetch failed (${response.status})`);
-  const incoming = parseChronicles(await response.json());
-  const saved: AshChronicle[] = [];
-  for (const item of incoming) {
-    const result = await storage.saveChronicle({
-      chronicleId: item.id,
-      content: item.content,
-      source: "blackthorn_stillwater",
-      sourceMetadata: item.metadata == null ? null : item.metadata,
-      status: "received",
-      lastError: "",
-    } as InsertChronicle);
-    saved.push(result.chronicle);
+  try {
+    const config = configured();
+    if (!config) return [];
+    const response = await request(`${config.baseUrl}${INBOX_PATH}`, config.token, { method: "GET" });
+    if (!response.ok) throw new Error(`Blackthorn chronicle fetch failed (${response.status})`);
+    const incoming = parseChronicles(await response.json());
+    const saved: AshChronicle[] = [];
+    for (const item of incoming) {
+      const result = await storage.saveChronicle({
+        chronicleId: item.id,
+        content: item.content,
+        source: "blackthorn_stillwater",
+        sourceMetadata: item.metadata == null ? null : item.metadata,
+        status: "received",
+        lastError: "",
+      } as InsertChronicle);
+      saved.push(result.chronicle);
+    }
+    await resolveAshAlert("chronicle_delivery_failure");
+    return saved;
+  } catch (error) {
+    void raiseAshAlert("chronicle_delivery_failure", "warning", "Stillwater could not receive a Chronicle update.",
+      `Consumer: Stillwater; error: ${error instanceof Error ? error.message : String(error)}`);
+    throw error;
   }
-  return saved;
 }
 
 export async function acknowledgeBlackthornChronicle(chronicle: AshChronicle): Promise<void> {
-  const config = configured();
-  if (!config) throw new Error("Blackthorn acknowledgement configuration is missing");
-  const response = await request(
-    `${config.baseUrl}${INBOX_PATH}/${encodeURIComponent(chronicle.chronicleId)}/ack`,
-    config.token,
-    { method: "POST", body: JSON.stringify({ chronicleId: chronicle.chronicleId }), headers: { "Content-Type": "application/json" } },
-  );
-  if (!response.ok) throw new Error(`Blackthorn chronicle acknowledgement failed (${response.status})`);
-  await storage.markChronicleAcknowledged(chronicle.chronicleId);
+  try {
+    const config = configured();
+    if (!config) throw new Error("Blackthorn acknowledgement configuration is missing");
+    const response = await request(
+      `${config.baseUrl}${INBOX_PATH}/${encodeURIComponent(chronicle.chronicleId)}/ack`,
+      config.token,
+      { method: "POST", body: JSON.stringify({ chronicleId: chronicle.chronicleId }), headers: { "Content-Type": "application/json" } },
+    );
+    if (!response.ok) throw new Error(`Blackthorn chronicle acknowledgement failed (${response.status})`);
+    await storage.markChronicleAcknowledged(chronicle.chronicleId);
+    await resolveAshAlert("chronicle_delivery_failure");
+  } catch (error) {
+    void raiseAshAlert("chronicle_delivery_failure", "warning", "Stillwater could not acknowledge a Chronicle update.",
+      `Consumer: Stillwater; chronicleId=${chronicle.chronicleId}; error: ${error instanceof Error ? error.message : String(error)}`);
+    throw error;
+  }
 }

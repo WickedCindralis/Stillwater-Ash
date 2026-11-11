@@ -2,11 +2,32 @@ import {
   isRecallEnabled,
   recallForPrompt,
   recordMessage,
+  verifyMemoryHouse,
 } from "./vector-memory-runtime.mjs";
 import { logger } from "../logger";
+import { raiseAshAlert, resolveAshAlert } from "./alerts";
 
 let ready = false;
 let manualReviewRunning = false;
+let lastHouseCheck = 0;
+
+async function verifyMemoryConnection(): Promise<void> {
+  if (Date.now() - lastHouseCheck < 60_000) return;
+  try {
+    await verifyMemoryHouse();
+    lastHouseCheck = Date.now();
+    await resolveAshAlert("memory_wrong_database");
+    await resolveAshAlert("memory_connection_failure");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (/WRONG DATABASE|WRONG HOUSE/i.test(message)) {
+      await raiseAshAlert("memory_wrong_database", "critical", "Ash's memory is connected to the wrong database.", message);
+    } else {
+      await raiseAshAlert("memory_connection_failure", "warning", "Ash's memory database could not be reached.", message);
+    }
+    throw error;
+  }
+}
 export function setVectorMemoryReady(value: boolean): void {
   ready = value;
 }
@@ -18,18 +39,25 @@ export async function recordAshMemoryMessage(
 ): Promise<void> {
   if (!ready || !text.trim()) return;
   try {
+    await verifyMemoryConnection();
     await recordMessage("ash", role, text, source);
+    await resolveAshAlert("memory_capture_failure");
   } catch (error) {
     logger.warn({ err: error, source }, "Vector Memory message recording failed");
+    void raiseAshAlert("memory_capture_failure", "warning", "Ash's memory could not save a conversation message.", String(error));
   }
 }
 
 export async function getAshMemoryRecall(context: string): Promise<string> {
   if (!ready || !context.trim()) return "";
   try {
-    return (await recallForPrompt("ash", context)).block;
+    await verifyMemoryConnection();
+    const result = (await recallForPrompt("ash", context)).block;
+    await resolveAshAlert("memory_recall_failure");
+    return result;
   } catch (error) {
     logger.warn({ err: error }, "Vector Memory recall failed");
+    void raiseAshAlert("memory_recall_failure", "warning", "Ash couldn't retrieve relevant memories.", String(error));
     return "";
   }
 }

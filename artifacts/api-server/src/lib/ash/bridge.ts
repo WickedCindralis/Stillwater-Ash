@@ -40,6 +40,15 @@ import { randomUUID } from "node:crypto";
 import { getAshMemoryRecall, recordAshMemoryMessage, getPendingAshMemoryCount, runAshMemoryReview } from "./vector-memory";
 import { extractOpenDoors, launchDoorFollowUps, type AshDoor } from "./door-command";
 import {
+  ALERT_POLL_SECONDS,
+  REPLY_STALL_MINUTES,
+  raiseAshAlert,
+  recordAshModelState,
+  recordAshTokenUsage,
+  reportAshDatabaseFailure,
+  resolveAshAlert,
+} from "./alerts";
+import {
   createProactiveWindowActivity,
   formatProactiveWindowActivity,
   recordProactiveAction,
@@ -148,6 +157,9 @@ function formatDiscordCommentHistory(messages: readonly AshDiscordMessage[]): st
 export class AshBridge {
   private running = false;
   private processingLock = false;
+  private discordReplyStartedAt = 0;
+  private discordBatchSize = 0;
+  private discordWatchdog: NodeJS.Timeout | null = null;
   private lastApiCallTime = 0;
   private statusEnteredAt = Date.now();
   private lastKnownStatus = "online";
@@ -341,10 +353,32 @@ NOTES - add a note that stays in your packet`;
     const isDiscord = source.startsWith("discord");
     // Persona packet is rebuilt fresh from the database on every call, so edits
     // made in the persona editor take effect on the very next reply.
-    const packetState = await storage.getState().catch(() => null);
-    const identity = packetState?.personaIdentity?.trim() || SYSTEM_PROMPT;
-    const soulSheet = packetState?.personaSoulSheet?.trim() || DEFAULT_SOUL_SHEET;
-    const coreAnchors = packetState?.personaCoreAnchors?.trim() || DEFAULT_CORE_ANCHORS;
+    const packetState = await storage.getState().catch((error) => {
+      void reportAshDatabaseFailure(error, "persona packet read");
+      void raiseAshAlert(
+        "persona_packet_fallback",
+        "critical",
+        "Ash is running on his default packet, not his current one.",
+        `Packet override load failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return null;
+    });
+    const personaValues = packetState
+      ? [packetState.personaIdentity, packetState.personaSoulSheet, packetState.personaCoreAnchors]
+      : [];
+    if (packetState && personaValues.some((value) => typeof value !== "string")) {
+      void raiseAshAlert(
+        "persona_packet_fallback",
+        "critical",
+        "Ash is running on his default packet, not his current one.",
+        "The database returned invalid persona override data.",
+      );
+    } else if (packetState) {
+      void resolveAshAlert("persona_packet_fallback");
+    }
+    const identity = typeof packetState?.personaIdentity === "string" ? packetState.personaIdentity.trim() || SYSTEM_PROMPT : SYSTEM_PROMPT;
+    const soulSheet = typeof packetState?.personaSoulSheet === "string" ? packetState.personaSoulSheet.trim() || DEFAULT_SOUL_SHEET : DEFAULT_SOUL_SHEET;
+    const coreAnchors = typeof packetState?.personaCoreAnchors === "string" ? packetState.personaCoreAnchors.trim() || DEFAULT_CORE_ANCHORS : DEFAULT_CORE_ANCHORS;
     if (isDiscord) {
       const messages = this.buildDiscordMessages(userMessage, identity, soulSheet);
       await this.appendMemoryRecall(messages, source, options);
@@ -659,7 +693,8 @@ RULES FOR YOUR REPLY:
         return state.modelFallback || PERSONA.model;
       }
       return state.modelPrimary || PERSONA.model;
-    } catch {
+    } catch (error) {
+      void reportAshDatabaseFailure(error, "model configuration read");
       return PERSONA.model;
     }
   }
@@ -687,9 +722,16 @@ RULES FOR YOUR REPLY:
     allowKingsFingers = false,
     recallContext?: string,
   ): Promise<string> {
-    if (!this.openai) throw new Error("OpenAI client not initialized");
+    if (!this.openai) {
+      await raiseAshAlert("bridge_missing_key", "critical", "Ash can't reply because the OpenAI key is missing.", "Neither OPENAI_API_KEY nor ASH_OPENAI_API_KEY is configured.");
+      throw new Error("OpenAI client not initialized");
+    }
 
-    const state = await storage.getState();
+    const state = await storage.getState().catch((error) => {
+      void reportAshDatabaseFailure(error, "bridge state read");
+      throw error;
+    });
+    await recordAshModelState(state.activeModel === "fallback" ? "fallback" : "primary", state.modelPrimary, state.modelFallback);
     if (state.apiKillSwitch === 1 || (source.startsWith("discord") && state.discordKillSwitch === 1)) {
       if (hangout) throw new Error("Hangout is disabled by the API kill switch");
       this.log(`[KILL-SWITCH] ${source} call skipped`);
@@ -755,6 +797,15 @@ RULES FOR YOUR REPLY:
       this.lastApiCallTime = Date.now();
 
       const totalTokens = response.usage?.total_tokens ?? 0;
+      recordAshTokenUsage(totalTokens);
+      await Promise.all([
+        resolveAshAlert("bridge_missing_key"),
+        resolveAshAlert("bridge_invalid_key"),
+        resolveAshAlert("bridge_quota"),
+        resolveAshAlert("bridge_access"),
+        resolveAshAlert("bridge_failure"),
+        resolveAshAlert("bridge_rate_limit"),
+      ]);
       const cachedTokens = (response.usage as any)?.prompt_tokens_details?.cached_tokens ?? 0;
       if (cachedTokens > 0 && response.usage?.prompt_tokens) {
         this.log(`Prompt cache hit: ${cachedTokens}/${response.usage.prompt_tokens} tokens cached`);
@@ -764,6 +815,7 @@ RULES FOR YOUR REPLY:
           await storage.addTokenUsage(totalTokens);
         } catch (e) {
           this.error("Failed to track token usage:", e);
+          void reportAshDatabaseFailure(e, "token usage update");
         }
       }
       const providerResponseId = (response as any)?._request_id || response.id || "unknown";
@@ -822,6 +874,20 @@ RULES FOR YOUR REPLY:
       this.lastApiCallTime = Date.now();
       const errMsg = e instanceof Error ? e.message : String(e);
       const failedRequestId = (e as any)?._request_id || (e as any)?.request_id || "unknown";
+      const status = Number((e as any)?.status ?? (e as any)?.response?.status ?? 0);
+      const errorCode = String((e as any)?.code ?? (e as any)?.error?.code ?? (e as any)?.type ?? "unknown");
+      const detail = `HTTP status=${status || "unknown"}; error code=${errorCode}; requestId=${failedRequestId}; ${errMsg}`;
+      if (status === 401) {
+        void raiseAshAlert("bridge_invalid_key", "critical", "Ash can't reply because the OpenAI key was rejected.", detail);
+      } else if (/insufficient_quota|billing|quota/i.test(`${errorCode} ${errMsg}`)) {
+        void raiseAshAlert("bridge_quota", "critical", "OpenAI billing or quota problem — Ash can't reply.", detail);
+      } else if (status === 403 || status === 404) {
+        void raiseAshAlert("bridge_access", "critical", "Ash can't access the configured OpenAI model.", detail);
+      } else if (status === 429) {
+        void raiseAshAlert("bridge_rate_limit", "warning", "OpenAI is rate-limiting Ash's requests.", detail);
+      } else {
+        void raiseAshAlert("bridge_failure", "critical", "Ash's reply request failed after retries.", detail);
+      }
       this.error(`Provider boundary failure [source=${source}, durationMs=${Date.now() - startedAt}, correlationId=${hangout?.correlationId || "none"}, providerRequestId=${failedRequestId}]: ${hangout ? (e as any)?.status ? `status=${(e as any).status}` : "provider_error" : errMsg}`);
       throw e;
     }
@@ -1142,6 +1208,7 @@ ${history.map((message) => `${message.role === "wicked" ? "Wicked" : "Ash"}: ${m
       const providerResponseId = (response as any)?._request_id || response.id || "unknown";
       this.log(`Door provider success [door=${door}, providerResponseId=${providerResponseId}, durationMs=${Date.now() - startedAt}, correlationId=${correlationId}]`);
       if (response.usage?.total_tokens) {
+        recordAshTokenUsage(response.usage.total_tokens);
         await storage.addTokenUsage(response.usage.total_tokens).catch((error) => this.error("Door token usage tracking failed:", error));
       }
       return text;
@@ -1444,6 +1511,8 @@ Your screenshot request was fulfilled and the fresh desktop image is attached to
             : STATUS_HEARTBEAT_INTERVALS[currentStatus] ?? 60_000;
 
         await storage.updateState({ lastHeartbeat: new Date() });
+        void resolveAshAlert("database_failure");
+        void resolveAshAlert("database_unreachable");
         if (state.status === "off") {
           await storage.updateState({ status: "online" });
         }
@@ -1453,6 +1522,7 @@ Your screenshot request was fulfilled and the fresh desktop image is attached to
         this.lastKnownStatus = currentStatus;
       } catch (e) {
         this.error("Heartbeat error:", e);
+        void reportAshDatabaseFailure(e, "Ash heartbeat write");
       }
       await this.sleep(heartbeatMs);
     }
@@ -1468,6 +1538,7 @@ Your screenshot request was fulfilled and the fresh desktop image is attached to
       return STATUS_PING_INTERVALS[status] ?? STATUS_PING_INTERVALS.online;
     } catch (e) {
       this.error("Failed to get effective ping interval:", e);
+      void reportAshDatabaseFailure(e, "heartbeat interval state read");
       return STATUS_PING_INTERVALS.online;
     }
   }
@@ -1484,6 +1555,7 @@ Your screenshot request was fulfilled and the fresh desktop image is attached to
       return STATUS_HEARTBEAT_INTERVALS[status] ?? 60_000;
     } catch (e) {
       this.error("Failed to get effective heartbeat interval:", e);
+      void reportAshDatabaseFailure(e, "heartbeat interval state read");
       return 60_000;
     }
   }
@@ -1605,9 +1677,15 @@ Take a quiet moment. Wicked isn't here. Open a door if you want one, or reply NO
 
       if (this.processingLock) continue;
       this.processingLock = true;
+      this.discordReplyStartedAt = Date.now();
+      this.discordBatchSize = 0;
       try {
         await processDiscordBatchOnce<AshDiscordMessage>({
-          claim: (limit) => storage.claimDiscordMentions(limit),
+          claim: async (limit) => {
+            const result = await storage.claimDiscordMentions(limit);
+            this.discordBatchSize = result.messages.length;
+            return result;
+          },
           getConversation: async (calls) => {
             const { discordHerald } = await import("./discord");
             return discordHerald.getConversationContext(calls);
@@ -1626,8 +1704,38 @@ Take a quiet moment. Wicked isn't here. Open a door if you want one, or reply NO
         this.error("Discord batch loop error:", error);
       } finally {
         this.processingLock = false;
+        this.discordReplyStartedAt = 0;
+        this.discordBatchSize = 0;
+        await resolveAshAlert("reply_queue_stalled");
       }
     }
+  }
+
+  private startDiscordReplyWatchdog(): void {
+    if (this.discordWatchdog) clearInterval(this.discordWatchdog);
+    this.discordWatchdog = setInterval(() => {
+      void (async () => {
+      const elapsed = Date.now() - this.discordReplyStartedAt;
+      if (this.discordReplyStartedAt > 0 && elapsed > REPLY_STALL_MINUTES * 60_000) {
+        const minutes = Math.floor(elapsed / 60_000);
+        let queueLength = this.discordBatchSize;
+        try {
+          queueLength = await storage.countPendingDiscordReplies();
+        } catch {
+          // The alert will still include the claimed batch count if DB reads fail.
+        }
+        void raiseAshAlert(
+          "reply_queue_stalled",
+          "critical",
+          `Ash's reply has been stuck for ${minutes} minutes — later messages are queued behind it.`,
+          `Pending Discord replies: ${queueLength}; currently claimed batch: ${this.discordBatchSize}.`,
+        );
+      } else if (this.discordReplyStartedAt === 0) {
+        void resolveAshAlert("reply_queue_stalled");
+      }
+      })();
+    }, ALERT_POLL_SECONDS * 1000);
+    this.discordWatchdog.unref?.();
   }
 
   async start() {
@@ -1637,9 +1745,11 @@ Take a quiet moment. Wicked isn't here. Open a door if you want one, or reply NO
     }
     const apiKey = process.env.OPENAI_API_KEY || process.env.ASH_OPENAI_API_KEY;
     if (!apiKey) {
+      await raiseAshAlert("bridge_missing_key", "critical", "Ash can't reply because the OpenAI key is missing.", "Neither OPENAI_API_KEY nor ASH_OPENAI_API_KEY is configured.");
       this.error("OPENAI_API_KEY not set — Ash bridge disabled");
       return;
     }
+    await resolveAshAlert("bridge_missing_key");
     this.openai = new OpenAI({ apiKey });
     this.running = true;
 
@@ -1664,10 +1774,13 @@ Take a quiet moment. Wicked isn't here. Open a door if you want one, or reply NO
     this.heartbeatLoop();
     this.selfPromptLoop();
     this.discordBatchLoop();
+    this.startDiscordReplyWatchdog();
   }
 
   stop() {
     this.running = false;
+    if (this.discordWatchdog) clearInterval(this.discordWatchdog);
+    this.discordWatchdog = null;
   }
 }
 

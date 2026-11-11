@@ -114,6 +114,7 @@ export interface IStorage {
   ): Promise<{ message: AshDiscordMessage; created: boolean }>;
   getDiscordMessageById(id: number): Promise<AshDiscordMessage | null>;
   claimDiscordMentions(limit: number): Promise<{ leaseId: string; messages: AshDiscordMessage[] }>;
+  countPendingDiscordReplies(): Promise<number>;
   requeueDiscordMessages(ids: number[], leaseId: string): Promise<void>;
   recoverDiscordDeliveries(): Promise<void>;
   markDiscordMessagesSkipped(ids: number[], leaseId: string): Promise<void>;
@@ -1353,6 +1354,12 @@ export class DbStorage implements IStorage {
       ))
       .returning();
     return { leaseId, messages: claimed.sort((a, b) => a.id - b.id) };
+  }
+
+  async countPendingDiscordReplies(): Promise<number> {
+    const [row] = await db.select({ value: count() }).from(ashDiscordMessages)
+      .where(inArray(ashDiscordMessages.deliveryStatus, ["queued", "processing", "sending"]));
+    return Number(row?.value ?? 0);
   }
 
   async requeueDiscordMessages(ids: number[], leaseId: string): Promise<void> {

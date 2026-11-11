@@ -1,8 +1,10 @@
 import { Link } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { SystemInfo } from "@/lib/types";
 import { ArrowLeft, Gauge as GaugeIcon, Server } from "lucide-react";
+import AlertsCard from "@/components/AlertsCard";
 
 const GAUGE_MAX = 39;
 const GAUGE_TICKS = [0, 7, 13, 20, 26, 33, 39];
@@ -63,10 +65,15 @@ function Gauge({ value, label, active }: { value: number; label: string; active:
 }
 
 export default function NorthflankPage() {
+  const [now, setNow] = useState(Date.now());
   const { data: system } = useQuery<SystemInfo>({
     queryKey: ["/api/system"],
     refetchInterval: 15_000,
   });
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const limiterMutation = useMutation({
     mutationFn: async (minutes: number) => {
@@ -87,6 +94,10 @@ export default function NorthflankPage() {
       : "—";
   const lastBeat = system?.lastHeartbeat ? new Date(system.lastHeartbeat).getTime() : 0;
   const online = lastBeat > 0 && Date.now() - lastBeat < 5 * 60_000;
+  const heartbeatTimeout = system?.pingIntervalMs && system.pingIntervalMs > 0
+    ? system.pingIntervalMs * 3
+    : 5 * 60_000;
+  const staleHeartbeat = Boolean(system && (!lastBeat || now - lastBeat > heartbeatTimeout));
 
   return (
     <div className="h-full overflow-y-auto bg-gradient-to-b from-black via-[#0d0a06] to-black">
@@ -101,8 +112,15 @@ export default function NorthflankPage() {
             <ArrowLeft className="w-5 h-5" />
           </Link>
           <Server className="w-6 h-6 text-gold/80" />
-          <h1 className="font-serif text-2xl text-gold" data-testid="text-northflank-title">Northflank</h1>
+          <h1 className="font-serif text-2xl text-gold" data-testid="text-northflank-title">Replit</h1>
         </div>
+
+        <AlertsCard />
+        {staleHeartbeat && (
+          <p role="alert" className="mb-6 rounded-xl border border-red-500/40 bg-red-950/35 p-4 text-sm font-medium text-red-200">
+            Ash&apos;s heartbeat is stale — the server may be down.
+          </p>
+        )}
 
         {/* Rate limits */}
         <div className="border border-white/10 rounded-2xl bg-black/50 p-6 mb-6">

@@ -8,6 +8,7 @@ import { pool } from "@workspace/db";
 import router from "./routes";
 import { logger } from "./lib/logger";
 import { getConfig, memoryRouter } from "./lib/ash/vector-memory-runtime.mjs";
+import { reportAshDatabaseFailure } from "./lib/ash/alerts";
 
 const app: Express = express();
 
@@ -106,6 +107,10 @@ app.use("/api", (_req, res) => {
   res.status(404).json({ error: "API route not found" });
 });
 const apiErrorHandler: ErrorRequestHandler = (err, req, res, _next) => {
+  const dbCode = String((err as { code?: unknown })?.code ?? "");
+  if (dbCode.startsWith("08") || dbCode.startsWith("53") || /ECONNREFUSED|ETIMEDOUT|connection terminated/i.test(String((err as Error)?.message ?? ""))) {
+    void reportAshDatabaseFailure(err, `${req.method} ${req.originalUrl.split("?")[0]}`);
+  }
   const candidateStatus = typeof err === "object" && err !== null && "status" in err
     ? (err as { status?: unknown }).status
     : undefined;

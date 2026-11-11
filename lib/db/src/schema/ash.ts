@@ -6,6 +6,7 @@ import {
   timestamp,
   varchar,
   json,
+  boolean,
   index,
   uniqueIndex,
 } from "drizzle-orm/pg-core";
@@ -262,6 +263,26 @@ export const ashActivity = pgTable("ash_activity", {
   message: text("message").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+export const ashAlerts = pgTable("ash_alerts", {
+  id: serial("id").primaryKey(),
+  severity: text("severity").notNull(),
+  type: text("type").notNull(),
+  message: text("message").notNull(),
+  details: text("details").notNull().default(""),
+  firstSeen: timestamp("first_seen", { withTimezone: true }).notNull().defaultNow(),
+  lastSeen: timestamp("last_seen", { withTimezone: true }).notNull().defaultNow(),
+  count: integer("count").notNull().default(1),
+  acknowledged: boolean("acknowledged").notNull().default(false),
+  acknowledgedAt: timestamp("acknowledged_at", { withTimezone: true }),
+  resolved: boolean("resolved").notNull().default(false),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+}, (table) => [
+  uniqueIndex("ash_alerts_one_open_type_idx")
+    .on(table.type)
+    .where(sql`${table.resolved} = false`),
+  index("ash_alerts_status_seen_idx").on(table.resolved, table.acknowledged, table.lastSeen),
+]);
 
 // Screenshot bytes are kept separate so ordinary activity-feed queries never
 // load large base64 payloads. Access is through an authenticated image route.

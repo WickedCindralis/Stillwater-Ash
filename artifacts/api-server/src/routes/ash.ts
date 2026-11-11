@@ -916,6 +916,20 @@ router.post("/tts", requireAuth, async (req, res): Promise<void> => {
   }
 });
 
+router.get("/logs", requireAuth, async (req, res): Promise<void> => {
+  const requestedLimit = Number(req.query["limit"] ?? 200);
+  const limit = Number.isSafeInteger(requestedLimit) ? requestedLimit : 200;
+  const logs = await storage.listModelCallLogs(limit);
+  res.json({
+    logs: logs.map((entry) => ({
+      ...entry,
+      cachingPercent: entry.inputTokens > 0
+        ? Math.round((entry.cachedTokens / entry.inputTokens) * 1000) / 10
+        : null,
+    })),
+  });
+});
+
 // ── Court Herald (TikTok comments, read-only) ──
 router.get("/herald/comments", requireAuth, async (_req, res): Promise<void> => {
   const comments = await storage.listTiktokComments();

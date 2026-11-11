@@ -2,6 +2,7 @@ import {
   db,
   ashState,
   ashMessages,
+  ashModelCallLogs,
   ashMessageAudio,
   ashDiaryEntries,
   ashChronicles,
@@ -13,6 +14,8 @@ import {
   type AshConnect4Game,
   type AshState,
   type AshMessage,
+  type AshModelCallLog,
+  type InsertAshModelCallLog,
   type InsertMessage,
   type AshDiaryEntry,
   type InsertDiaryEntry,
@@ -66,6 +69,8 @@ export interface IStorage {
   getAllMessages(): Promise<AshMessage[]>;
   purgeMessagesKeepLast(keep: number): Promise<number>;
   getMessageById(id: number): Promise<AshMessage | null>;
+  listModelCallLogs(limit?: number): Promise<AshModelCallLog[]>;
+  recordModelCallLog(log: InsertAshModelCallLog): Promise<void>;
   saveMessageTtsAudio(id: number, audioBytes: Buffer): Promise<void>;
   getMessageTtsAudio(id: number): Promise<Buffer | null>;
   createMessage(msg: InsertMessage): Promise<AshMessage>;
@@ -895,6 +900,16 @@ export class DbStorage implements IStorage {
       .where(eq(ashMessageAudio.messageId, id))
       .limit(1);
     return rows[0]?.audioBytes ?? null;
+  }
+
+  async listModelCallLogs(limit = 200): Promise<AshModelCallLog[]> {
+    return db.select().from(ashModelCallLogs)
+      .orderBy(desc(ashModelCallLogs.createdAt), desc(ashModelCallLogs.id))
+      .limit(Math.min(Math.max(Math.trunc(limit), 1), 500));
+  }
+
+  async recordModelCallLog(log: InsertAshModelCallLog): Promise<void> {
+    await db.insert(ashModelCallLogs).values(log);
   }
 
   async createMessage(

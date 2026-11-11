@@ -15,6 +15,7 @@ import PacketPage from "./pages/packet";
 import StoryPage from "./pages/story";
 import MemoryPage from "./pages/memory";
 import MusicPage from "./pages/music";
+import LogsPage from "./pages/logs";
 import { Power } from "lucide-react";
 
 function AuthGate({ children }: { children: React.ReactNode }) {
@@ -160,6 +161,11 @@ function Router() {
       <Route path="/music">
         <AuthGate>
           <MusicPage />
+        </AuthGate>
+      </Route>
+      <Route path="/logs">
+        <AuthGate>
+          <LogsPage />
         </AuthGate>
       </Route>
       <Route>

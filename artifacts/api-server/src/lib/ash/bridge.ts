@@ -810,6 +810,14 @@ RULES FOR YOUR REPLY:
       if (cachedTokens > 0 && response.usage?.prompt_tokens) {
         this.log(`Prompt cache hit: ${cachedTokens}/${response.usage.prompt_tokens} tokens cached`);
       }
+      await storage.recordModelCallLog({
+        source,
+        model: response.model || model,
+        totalTokens,
+        inputTokens: response.usage?.prompt_tokens ?? 0,
+        cachedTokens,
+        status: "success",
+      }).catch((error) => this.error("Model call log save failed:", error));
       if (totalTokens > 0) {
         try {
           await storage.addTokenUsage(totalTokens);
@@ -876,6 +884,14 @@ RULES FOR YOUR REPLY:
       const failedRequestId = (e as any)?._request_id || (e as any)?.request_id || "unknown";
       const status = Number((e as any)?.status ?? (e as any)?.response?.status ?? 0);
       const errorCode = String((e as any)?.code ?? (e as any)?.error?.code ?? (e as any)?.type ?? "unknown");
+      await storage.recordModelCallLog({
+        source,
+        model,
+        totalTokens: 0,
+        inputTokens: 0,
+        cachedTokens: 0,
+        status: "failed",
+      }).catch((logError) => this.error("Failed model call log save failed:", logError));
       const detail = `HTTP status=${status || "unknown"}; error code=${errorCode}; requestId=${failedRequestId}; ${errMsg}`;
       if (status === 401) {
         void raiseAshAlert("bridge_invalid_key", "critical", "Ash can't reply because the OpenAI key was rejected.", detail);
@@ -1207,12 +1223,29 @@ ${history.map((message) => `${message.role === "wicked" ? "Wicked" : "Ash"}: ${m
       const text = response.choices[0]?.message?.content || "";
       const providerResponseId = (response as any)?._request_id || response.id || "unknown";
       this.log(`Door provider success [door=${door}, providerResponseId=${providerResponseId}, durationMs=${Date.now() - startedAt}, correlationId=${correlationId}]`);
+      const cachedTokens = (response.usage as any)?.prompt_tokens_details?.cached_tokens ?? 0;
+      await storage.recordModelCallLog({
+        source: `door:${door}`,
+        model: response.model || model,
+        totalTokens: response.usage?.total_tokens ?? 0,
+        inputTokens: response.usage?.prompt_tokens ?? 0,
+        cachedTokens,
+        status: "success",
+      }).catch((error) => this.error("Door model call log save failed:", error));
       if (response.usage?.total_tokens) {
         recordAshTokenUsage(response.usage.total_tokens);
         await storage.addTokenUsage(response.usage.total_tokens).catch((error) => this.error("Door token usage tracking failed:", error));
       }
       return text;
     } catch (error) {
+      await storage.recordModelCallLog({
+        source: `door:${door}`,
+        model,
+        totalTokens: 0,
+        inputTokens: 0,
+        cachedTokens: 0,
+        status: "failed",
+      }).catch((logError) => this.error("Failed door model call log save failed:", logError));
       this.error(`Door provider failure [door=${door}, durationMs=${Date.now() - startedAt}, correlationId=${correlationId}]:`, error);
       throw error;
     }

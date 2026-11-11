@@ -216,6 +216,21 @@ export const ashMessages = pgTable("ash_messages", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+export const ashModelCallLogs = pgTable(
+  "ash_model_call_logs",
+  {
+    id: serial("id").primaryKey(),
+    source: text("source").notNull(),
+    model: text("model").notNull(),
+    totalTokens: integer("total_tokens").notNull().default(0),
+    inputTokens: integer("input_tokens").notNull().default(0),
+    cachedTokens: integer("cached_tokens").notNull().default(0),
+    status: text("status").notNull().default("success"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index("ash_model_call_logs_created_idx").on(table.createdAt)],
+);
+
 export const ashMessageAudio = pgTable("ash_message_audio", {
   messageId: integer("message_id").primaryKey()
     .references(() => ashMessages.id, { onDelete: "cascade" }),
@@ -379,6 +394,10 @@ export const insertMessageSchema = createInsertSchema(ashMessages).omit({
   id: true,
   createdAt: true,
 });
+export const insertAshModelCallLogSchema = createInsertSchema(ashModelCallLogs).omit({
+  id: true,
+  createdAt: true,
+});
 export const insertDiaryEntrySchema = createInsertSchema(ashDiaryEntries).omit({
   id: true,
   createdAt: true,
@@ -412,6 +431,8 @@ export const updateStoryChapterSchema = z.object({
 
 export type AshState = typeof ashState.$inferSelect;
 export type AshMessage = typeof ashMessages.$inferSelect;
+export type AshModelCallLog = typeof ashModelCallLogs.$inferSelect;
+export type InsertAshModelCallLog = z.infer<typeof insertAshModelCallLogSchema>;
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type AshDiaryEntry = typeof ashDiaryEntries.$inferSelect;
 export type InsertDiaryEntry = z.infer<typeof insertDiaryEntrySchema>;

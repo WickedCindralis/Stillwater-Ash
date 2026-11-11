@@ -12,6 +12,7 @@ import { SiDiscord } from "react-icons/si";
 import ChessPanel from "@/components/chess-panel";
 import throneDamask from "@/assets/throne-damask.jpg";
 import Connect4Panel from "@/components/connect4-panel";
+import AshHeartbeatIndicator from "@/components/ash-heartbeat-indicator";
 
 type SendMessageResponse = {
   wickedMessage: AshMessage;
@@ -400,7 +401,10 @@ export default function ChatPage() {
           </Link>
           <Flame className="w-7 h-7 text-ember" />
           <div>
-            <h1 className="font-serif text-2xl text-gold leading-tight" data-testid="text-title">Ash Cindralis</h1>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <h1 className="font-serif text-2xl text-gold leading-tight" data-testid="text-title">Ash Cindralis</h1>
+              <AshHeartbeatIndicator lastHeartbeat={state?.lastHeartbeat} status={status} />
+            </div>
             <div className="flex items-center gap-1.5">
               <span className={`w-2 h-2 rounded-full ${STATUS_COLORS[status] || "bg-white/20"}`} data-testid="status-dot" />
               <span className="text-xs text-white/50" data-testid="text-status">

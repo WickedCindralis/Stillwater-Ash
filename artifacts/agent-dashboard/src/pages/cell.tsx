@@ -6,6 +6,7 @@ import { getClipboardImage } from "@/lib/clipboardImage";
 import type { AshMessage, AshState } from "@/lib/types";
 import { useCellVoiceCall } from "@/hooks/useCellVoiceCall";
 import CellVoiceCallBar from "@/components/cell-voice-call-bar";
+import AshHeartbeatIndicator from "@/components/ash-heartbeat-indicator";
 
 type SendMessageResponse = {
   wickedMessage: AshMessage;
@@ -362,7 +363,10 @@ export default function CellPage() {
             <ArrowLeft className="w-5 h-5" />
           </Link>
           <div>
-            <h1 className="font-serif text-xl text-gold leading-tight" data-testid="text-cell-title">Ash</h1>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+              <h1 className="font-serif text-xl text-gold leading-tight" data-testid="text-cell-title">Ash</h1>
+              <AshHeartbeatIndicator lastHeartbeat={state?.lastHeartbeat} status={state?.status} />
+            </div>
             <div className="flex items-center gap-2">
               <span className="text-lg text-white/40 leading-tight">{state?.status || "..."}</span>
               {memoryStatus?.recallEnabled === false && (

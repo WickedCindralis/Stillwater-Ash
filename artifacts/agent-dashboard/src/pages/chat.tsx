@@ -124,6 +124,7 @@ export default function ChatPage() {
   const [selectedImage, setSelectedImage] = useState<{ url: string; id: number } | null>(null);
   const [imageMode, setImageMode] = useState(false);
   const [panel, setPanel] = useState<"none" | "diary" | "settings" | "chess" | "connect4">("none");
+  const [gamesMenuOpen, setGamesMenuOpen] = useState(false);
   const [showPurgeConfirm, setShowPurgeConfirm] = useState(false);
   const [pairingToken, setPairingToken] = useState<string | null>(null);
   const [hangoutPairingToken, setHangoutPairingToken] = useState<string | null>(null);
@@ -131,6 +132,8 @@ export default function ChatPage() {
   const [voiceIdDraft, setVoiceIdDraft] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const gamesMenuRef = useRef<HTMLDivElement>(null);
+  const gamesButtonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!selectedImage) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -139,6 +142,24 @@ export default function ChatPage() {
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [selectedImage]);
+  useEffect(() => {
+    if (!gamesMenuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!gamesMenuRef.current?.contains(event.target as Node)) setGamesMenuOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setGamesMenuOpen(false);
+        gamesButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [gamesMenuOpen]);
 
   const { data: state } = useQuery<AshState>({
     queryKey: ["/api/state"],
@@ -478,22 +499,52 @@ export default function ChatPage() {
           >
             <Smartphone className="w-5 h-5" />
           </Link>
-          <button
-            onClick={() => setPanel(panel === "chess" ? "none" : "chess")}
-            className={`p-2 rounded-lg transition-colors ${panel === "chess" ? "text-gold bg-gold/10" : "text-white/50 hover:text-gold hover:bg-white/5"}`}
-            data-testid="button-chess"
-            title="Chess with Ash"
-          >
-            <Swords className="w-5 h-5" />
-          </button>
-          <button
-            onClick={() => setPanel(panel === "connect4" ? "none" : "connect4")}
-            className={`p-2 rounded-lg transition-colors ${panel === "connect4" ? "text-gold bg-gold/10" : "text-white/50 hover:text-gold hover:bg-white/5"}`}
-            data-testid="button-connect4"
-            title="Connect Four with Ash"
-          >
-            <CircleDot className="w-5 h-5" />
-          </button>
+          <div ref={gamesMenuRef} className="relative">
+            <button
+              ref={gamesButtonRef}
+              type="button"
+              onClick={() => setGamesMenuOpen((open) => !open)}
+              aria-expanded={gamesMenuOpen}
+              aria-controls="ash-games-menu"
+              aria-label="Games with Ash"
+              title="Games with Ash"
+              className={`p-2 rounded-lg transition-colors ${panel === "chess" || panel === "connect4" ? "text-gold bg-gold/10" : "text-white/50 hover:text-gold hover:bg-white/5"}`}
+              data-testid="button-games"
+            >
+              <Swords className="w-5 h-5" />
+            </button>
+            {gamesMenuOpen && (
+              <div
+                id="ash-games-menu"
+                className="absolute right-0 top-full z-50 mt-2 min-w-48 rounded-lg border border-gold/20 bg-[#141210] p-1 text-white shadow-xl"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGamesMenuOpen(false);
+                    setPanel("chess");
+                  }}
+                  data-testid="menu-chess"
+                  className="flex w-full items-center rounded-md px-3 py-2 text-left text-sm hover:bg-gold/10 hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                >
+                  <Swords className="mr-2 h-4 w-4" />
+                  Chess with Ash
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGamesMenuOpen(false);
+                    setPanel("connect4");
+                  }}
+                  data-testid="menu-connect4"
+                  className="flex w-full items-center rounded-md px-3 py-2 text-left text-sm hover:bg-gold/10 hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                >
+                  <CircleDot className="mr-2 h-4 w-4" />
+                  Connect Four
+                </button>
+              </div>
+            )}
+          </div>
           <button
             onClick={() => setPanel(panel === "diary" ? "none" : "diary")}
             className={`p-2 rounded-lg transition-colors ${panel === "diary" ? "text-gold bg-gold/10" : "text-white/50 hover:text-gold hover:bg-white/5"}`}

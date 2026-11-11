@@ -1,7 +1,7 @@
 import { QueryClientProvider, useMutation, useQuery } from "@tanstack/react-query";
 import { Link, Route, Switch, Redirect, Router as WouterRouter } from "wouter";
 import { apiRequest, queryClient } from "./lib/queryClient";
-import type { AshAlert, AshState, DiscordStatus } from "./lib/types";
+import type { AshState, DiscordStatus } from "./lib/types";
 import LoginPage from "./pages/login";
 import HomePage from "./pages/home";
 import ChatPage from "./pages/chat";
@@ -48,13 +48,6 @@ function StillwaterTopBar() {
     queryKey: ["/api/state"],
     refetchInterval: 15_000,
   });
-  const { data: alertData } = useQuery<{ alerts: AshAlert[] }>({
-    queryKey: ["/api/alerts"],
-    refetchInterval: 30_000,
-  });
-  const alertCount = (alertData?.alerts ?? []).filter((alert) =>
-    !alert.resolved && !alert.acknowledged && alert.severity !== "info",
-  ).length;
   const discordOff = state?.discordKillSwitch === 1;
   const switchMutation = useMutation({
     mutationFn: async (discordKillSwitch: number) => {
@@ -86,12 +79,6 @@ function StillwaterTopBar() {
       >
         Stillwater
       </Link>
-      <div className="ml-auto mr-3">
-        <Link href="/northflank" className="relative rounded-md border border-white/20 px-3 py-1.5 text-xs text-white/75 hover:text-white">
-          Replit
-          {alertCount > 0 && <span className="ml-2 inline-flex min-w-5 items-center justify-center rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-bold text-white">{alertCount}</span>}
-        </Link>
-      </div>
       <button
         onClick={handleSwitch}
         disabled={!state || switchMutation.isPending}

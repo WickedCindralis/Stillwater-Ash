@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, Loader2, RefreshCw, ScrollText } from "lucide-react";
+import { ArrowLeft, ChevronDown, Loader2, RefreshCw, ScrollText } from "lucide-react";
 import { Link } from "wouter";
 
 type ModelCallLog = {
@@ -11,6 +12,7 @@ type ModelCallLog = {
   cachedTokens: number;
   cachingPercent: number | null;
   status: string;
+  responseText: string;
   createdAt: string;
 };
 
@@ -28,6 +30,7 @@ const fullDateFormatter = new Intl.DateTimeFormat(undefined, {
 });
 
 export default function LogsPage() {
+  const [expandedLogId, setExpandedLogId] = useState<number | null>(null);
   const logsQuery = useQuery<{ logs: ModelCallLog[] }>({
     queryKey: ["/api/logs"],
     refetchInterval: 15_000,
@@ -96,32 +99,58 @@ export default function LogsPage() {
                     return (
                       <div
                         key={entry.id}
-                        className={`grid grid-cols-[1.15fr_1.2fr_1.1fr_1fr_0.9fr] items-center gap-2 rounded-lg border px-3 py-3 font-mono text-xs sm:px-4 ${
-                          entry.status === "failed"
-                            ? "border-red-300/15 bg-red-950/20"
-                            : "border-white/[0.07] bg-black/20"
-                        }`}
+                        className="space-y-2"
                         data-testid={`row-model-log-${entry.id}`}
                       >
-                        <time title={validDate ? fullDateFormatter.format(date) : entry.createdAt} className="truncate text-white/45">
-                          {validDate ? timeFormatter.format(date) : "—"}
-                        </time>
-                        <span className="truncate">
-                          <span className="rounded border border-amber-300/20 bg-amber-300/[0.06] px-1.5 py-1 text-[10px] text-amber-100/65">
-                            {entry.source}
+                        <button
+                          type="button"
+                          onClick={() => setExpandedLogId((current) => current === entry.id ? null : entry.id)}
+                          aria-expanded={expandedLogId === entry.id}
+                          aria-controls={`model-log-details-${entry.id}`}
+                          className={`grid w-full grid-cols-[1.15fr_1.2fr_1.1fr_1fr_0.9fr] items-center gap-2 rounded-lg border px-3 py-3 text-left font-mono text-xs transition sm:px-4 ${
+                            entry.status === "failed"
+                              ? "border-red-300/15 bg-red-950/20 hover:border-red-200/30"
+                              : "border-white/[0.07] bg-black/20 hover:border-gold/30"
+                          }`}
+                          data-testid={`button-expand-model-log-${entry.id}`}
+                        >
+                          <time title={validDate ? fullDateFormatter.format(date) : entry.createdAt} className="truncate text-white/45">
+                            {validDate ? timeFormatter.format(date) : "—"}
+                          </time>
+                          <span className="truncate">
+                            <span className="rounded border border-amber-300/20 bg-amber-300/[0.06] px-1.5 py-1 text-[10px] text-amber-100/65">
+                              {entry.source}
+                            </span>
                           </span>
-                        </span>
-                        <span className="truncate">
-                          <span className="rounded border border-violet-300/25 bg-violet-300/[0.06] px-1.5 py-1 text-[10px] text-violet-200/80">
-                            {entry.model}
+                          <span className="truncate">
+                            <span className="rounded border border-violet-300/25 bg-violet-300/[0.06] px-1.5 py-1 text-[10px] text-violet-200/80">
+                              {entry.model}
+                            </span>
                           </span>
-                        </span>
-                        <span className="text-right text-emerald-300/80">
-                          {entry.status === "failed" ? "Failed" : `${entry.totalTokens.toLocaleString()} tok`}
-                        </span>
-                        <span className="text-right text-emerald-300/80">
-                          {entry.status === "failed" || entry.cachingPercent === null ? "—" : `${entry.cachingPercent.toFixed(1)}%`}
-                        </span>
+                          <span className="text-right text-emerald-300/80">
+                            {entry.status === "failed" ? "Failed" : `${entry.totalTokens.toLocaleString()} tok`}
+                          </span>
+                          <span className="flex items-center justify-end gap-1 text-right text-emerald-300/80">
+                            {entry.status === "failed" || entry.cachingPercent === null ? "—" : `${entry.cachingPercent.toFixed(1)}%`}
+                            <ChevronDown className={`h-3 w-3 shrink-0 text-white/35 transition-transform ${expandedLogId === entry.id ? "rotate-180" : ""}`} />
+                          </span>
+                        </button>
+                        {expandedLogId === entry.id && (
+                          <div
+                            id={`model-log-details-${entry.id}`}
+                            className="rounded-lg border border-fuchsia-300/10 bg-black/30 px-4 py-4"
+                            data-testid={`details-model-log-${entry.id}`}
+                          >
+                            <p className="mb-2 text-[9px] font-semibold uppercase tracking-[0.16em] text-white/35">Generated response</p>
+                            {entry.responseText ? (
+                              <p className="whitespace-pre-wrap break-words font-mono text-xs leading-5 text-emerald-200/75">
+                                {entry.responseText}
+                              </p>
+                            ) : (
+                              <p className="text-xs text-white/40">No response text is available for this log entry.</p>
+                            )}
+                          </div>
+                        )}
                       </div>
                     );
                   })}

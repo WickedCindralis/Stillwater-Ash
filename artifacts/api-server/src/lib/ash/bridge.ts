@@ -791,7 +791,8 @@ RULES FOR YOUR REPLY:
       }
       const choice = response.choices[0];
       const refusal = (choice?.message as any)?.refusal;
-      let responseText = choice?.message?.content || refusal || "";
+      const createdText = choice?.message?.content || refusal || "";
+      let responseText = createdText;
       if (!responseText) responseText = "I couldn't formulate a response.";
 
       this.lastApiCallTime = Date.now();
@@ -817,6 +818,7 @@ RULES FOR YOUR REPLY:
         inputTokens: response.usage?.prompt_tokens ?? 0,
         cachedTokens,
         status: "success",
+        responseText: createdText,
       }).catch((error) => this.error("Model call log save failed:", error));
       if (totalTokens > 0) {
         try {
@@ -891,6 +893,7 @@ RULES FOR YOUR REPLY:
         inputTokens: 0,
         cachedTokens: 0,
         status: "failed",
+        responseText: "",
       }).catch((logError) => this.error("Failed model call log save failed:", logError));
       const detail = `HTTP status=${status || "unknown"}; error code=${errorCode}; requestId=${failedRequestId}; ${errMsg}`;
       if (status === 401) {
@@ -1231,6 +1234,7 @@ ${history.map((message) => `${message.role === "wicked" ? "Wicked" : "Ash"}: ${m
         inputTokens: response.usage?.prompt_tokens ?? 0,
         cachedTokens,
         status: "success",
+        responseText: text,
       }).catch((error) => this.error("Door model call log save failed:", error));
       if (response.usage?.total_tokens) {
         recordAshTokenUsage(response.usage.total_tokens);
@@ -1245,6 +1249,7 @@ ${history.map((message) => `${message.role === "wicked" ? "Wicked" : "Ash"}: ${m
         inputTokens: 0,
         cachedTokens: 0,
         status: "failed",
+        responseText: "",
       }).catch((logError) => this.error("Failed door model call log save failed:", logError));
       this.error(`Door provider failure [door=${door}, durationMs=${Date.now() - startedAt}, correlationId=${correlationId}]:`, error);
       throw error;

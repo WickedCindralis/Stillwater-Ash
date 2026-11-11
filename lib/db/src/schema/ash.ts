@@ -226,6 +226,7 @@ export const ashModelCallLogs = pgTable(
     inputTokens: integer("input_tokens").notNull().default(0),
     cachedTokens: integer("cached_tokens").notNull().default(0),
     status: text("status").notNull().default("success"),
+    responseText: text("response_text").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("ash_model_call_logs_created_idx").on(table.createdAt)],

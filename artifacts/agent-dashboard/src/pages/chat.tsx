@@ -6,7 +6,7 @@ import { getClipboardImage } from "@/lib/clipboardImage";
 import type { AshMessage, AshState, AshDiaryEntry } from "@/lib/types";
 import {
   Flame, Send, Loader2, ImagePlus, Wand2, X, BookOpen, Settings, Monitor, Copy,
-  Smartphone, LogOut, Power, Trash2, ArrowLeft, Swords, CircleDot, Download, ScrollText, Megaphone, Feather, RefreshCw, QrCode,
+  LogOut, Power, Trash2, ArrowLeft, Swords, CircleDot, Download, ScrollText, Megaphone, Feather, RefreshCw, QrCode,
 } from "lucide-react";
 import { SiDiscord } from "react-icons/si";
 import ChessPanel from "@/components/chess-panel";
@@ -490,14 +490,6 @@ export default function ChatPage() {
             title="Library"
           >
             <Feather className="w-5 h-5" />
-          </Link>
-          <Link
-            href="/cell"
-            className="p-2 rounded-lg text-white/50 hover:text-gold hover:bg-white/5 transition-colors"
-            data-testid="link-cell"
-            title="Cell (mobile chat)"
-          >
-            <Smartphone className="w-5 h-5" />
           </Link>
           <div ref={gamesMenuRef} className="relative">
             <button

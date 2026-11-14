@@ -1,7 +1,7 @@
 import express, { type Request, type Response, type NextFunction } from 'express';
 import { getConfig } from './config.js';
 import {
-  addMemory, editMemory, rateMemory, setCondensedScore, pinMemory, unpinMemory, declinePinRequest, hideMemory, restoreMemory, deleteMemory,
+  addMemory, editMemory, rateMemory, pinMemory, unpinMemory, declinePinRequest, hideMemory, restoreMemory, deleteMemory,
   acceptProposedWording, declineProposedWording, listMemories, getRevisions, type MemoryFilter,
 } from './memories.js';
 import { searchMemories } from './search.js';
@@ -76,14 +76,6 @@ export function memoryRouter() {
   // Wicked's controls on one memory
   r.patch('/memories/:id', wrap(async (req, res) => res.json(await editMemory(req.params.id, String(req.body.content)))));
   r.post('/memories/:id/rate', wrap(async (req, res) => res.json(await rateMemory(req.params.id, Number(req.body.score)))));
-  r.post('/memories/:id/condensed-score', wrap(async (req, res) => {
-    const score = req.body?.score;
-    if (!Number.isInteger(score) || score < 1 || score > 10) {
-      res.status(400).json({ error: 'score must be an integer from 1 to 10' });
-      return;
-    }
-    res.json(await setCondensedScore(req.params.id, score));
-  }));
   r.post('/memories/:id/pin', wrap(async (req, res) => res.json(await pinMemory(req.params.id))));
   r.post('/memories/:id/unpin', wrap(async (req, res) => res.json(await unpinMemory(req.params.id))));
   r.post('/memories/:id/decline-pin', wrap(async (req, res) => res.json(await declinePinRequest(req.params.id))));

@@ -60,8 +60,6 @@ const CSS = `
 .vm-rate{display:flex;gap:2px}
 .vm-rate button{width:24px;height:24px;border:1px solid var(--line);background:var(--paper);border-radius:4px;font-size:.75em;cursor:pointer;color:var(--ink);padding:0}
 .vm-rate button[aria-pressed=true]{background:var(--lake);color:#fff;border-color:var(--lake)}
-.vm-score-control{display:inline-flex;align-items:center;gap:5px}
-.vm-score-select{border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:inherit;padding:2px 5px}
 .vm-edit{width:100%;min-height:70px;padding:8px;border:1px solid var(--lake);border-radius:8px;font:inherit;color:var(--ink);background:#fff}
 .vm-section{margin-bottom:22px}
 .vm-section h3{font-size:1rem;margin:0 0 8px;font-weight:600}
@@ -223,14 +221,7 @@ export default function MemoryDashboard({ apiBase = '/api/memory', adminToken }:
         {m.status === 'pinned' && <span className="vm-tag pin">Pinned</span>}
         {m.score.isFresh && m.status !== 'pinned' && <span className="vm-tag fresh">Fresh, {m.score.freshDaysLeft}d left</span>}
         {!m.user_scored && <span className="vm-tag unrated">Unrated</span>}
-        <label className="vm-score-control">
-          <span>Condensed score{m.being_scored ? '' : ' · pending review'}</span>
-          <select className="vm-score-select" value={m.being_score}
-            aria-label={`Edit condensed memory score for memory ${m.id}`}
-            onChange={(e) => act(`/memories/${m.id}/condensed-score`, { score: Number(e.target.value) })}>
-            {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n}</option>)}
-          </select>
-        </label>
+        <span>{m.being_scored ? `${being} gave ${m.being_score}` : `provisional ${m.being_score}`}</span>
         {!queueMode && m.status !== 'hidden' && (
           <span className="vm-rate" role="group" aria-label="Your rating">
             {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (

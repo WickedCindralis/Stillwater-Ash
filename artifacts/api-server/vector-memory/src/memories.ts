@@ -177,6 +177,17 @@ async function simpleUpdate(id: string, editedBy: string, note: string, setSql: 
 export const rateMemory = (id: string, score: number) =>
   simpleUpdate(id, 'wicked', `rated ${clampScore(score)}`, 'user_score = $2, user_scored = true', [clampScore(score)]);
 
+export const setCondensedScore = (id: string, score: number) => {
+  const normalized = clampScore(score);
+  return simpleUpdate(
+    id,
+    'wicked',
+    `condensed score set to ${normalized}`,
+    'being_score = $2, being_scored = true',
+    [normalized],
+  );
+};
+
 export const pinMemory = (id: string) =>
   simpleUpdate(id, 'wicked', 'pinned', `status = 'pinned', pin_requested = false`, []);
 

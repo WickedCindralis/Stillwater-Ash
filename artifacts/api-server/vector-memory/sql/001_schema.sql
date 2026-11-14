@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS memory_house (
 CREATE TABLE IF NOT EXISTS being_settings (
   being_id        TEXT PRIMARY KEY,
   recall_enabled  BOOLEAN DEFAULT true,
+  review_enabled  BOOLEAN NOT NULL DEFAULT true,
   decay_lambda    REAL DEFAULT 0.05
 );
 

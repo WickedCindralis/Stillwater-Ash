@@ -6,6 +6,7 @@ export {
   recallForPrompt,
   recordMessage,
   runBeingReview,
+  isReviewEnabled,
   verifyMemoryHouse,
 } from "../../../vector-memory/src/index.js";
 export { reviewLog } from "../../../vector-memory/src/health.js";

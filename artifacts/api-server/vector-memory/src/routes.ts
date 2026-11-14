@@ -6,6 +6,7 @@ import {
 } from './memories.js';
 import { searchMemories } from './search.js';
 import { setRecall } from './recall.js';
+import { setReviewEnabled } from './review.js';
 import { beingHealth, reviewLog, setLambda } from './health.js';
 import { listConflicts, resolveConflict, runNightlyForBeing } from './nightly.js';
 import { captureBeing } from './capture.js';
@@ -36,6 +37,14 @@ export function memoryRouter() {
   // Settings
   r.post('/beings/:beingId/recall', wrap(async (req, res) => {
     await setRecall(req.params.beingId, Boolean(req.body.enabled));
+    res.json({ ok: true });
+  }));
+  r.post('/beings/:beingId/reviews', wrap(async (req, res) => {
+    if (typeof req.body?.enabled !== 'boolean') {
+      res.status(400).json({ error: 'enabled must be a boolean' });
+      return;
+    }
+    await setReviewEnabled(req.params.beingId, req.body.enabled);
     res.json({ ok: true });
   }));
   r.post('/beings/:beingId/lambda', wrap(async (req, res) => {

@@ -23,6 +23,22 @@ export async function pendingCount(beingId: string): Promise<number> {
   return Number(r.rows[0].n);
 }
 
+export async function isReviewEnabled(beingId: string): Promise<boolean> {
+  const r = await query<{ review_enabled: boolean }>(
+    'SELECT review_enabled FROM being_settings WHERE being_id = $1',
+    [beingId],
+  );
+  return r.rows[0]?.review_enabled ?? true;
+}
+
+export async function setReviewEnabled(beingId: string, enabled: boolean): Promise<void> {
+  await query(
+    `INSERT INTO being_settings (being_id, review_enabled) VALUES ($1, $2)
+     ON CONFLICT (being_id) DO UPDATE SET review_enabled = EXCLUDED.review_enabled`,
+    [beingId, enabled],
+  );
+}
+
 export function buildReviewPrompt(memories: MemoryRow[]): string {
   const list = memories
     .map((m) => `#${m.id} (draft score ${m.being_score}; filed ${new Date(m.created_at).toISOString().slice(0, 10)}): ${m.content}`)

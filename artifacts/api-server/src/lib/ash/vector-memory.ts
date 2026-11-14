@@ -3,6 +3,7 @@ import {
   recallForPrompt,
   recordMessage,
   verifyMemoryHouse,
+  isReviewEnabled,
 } from "./vector-memory-runtime.mjs";
 import { logger } from "../logger";
 import { raiseAshAlert, resolveAshAlert } from "./alerts";
@@ -72,6 +73,16 @@ export async function getAshRecallEnabled(): Promise<boolean | null> {
   }
 }
 
+export async function getAshReviewsEnabled(): Promise<boolean | null> {
+  if (!ready) return null;
+  try {
+    return await isReviewEnabled("ash");
+  } catch (error) {
+    logger.warn({ err: error }, "Vector Memory review status check failed");
+    return null;
+  }
+}
+
 export async function getPendingAshMemoryCount(): Promise<number> {
   if (!ready) return 0;
   try {
@@ -85,6 +96,7 @@ export async function getPendingAshMemoryCount(): Promise<number> {
 export async function runAshMemoryReview(askBeing: (prompt: string) => Promise<string>): Promise<any> {
   if (!ready) throw new Error("Vector Memory is not ready");
   if (manualReviewRunning) return;
+  if (!(await isReviewEnabled("ash"))) return null;
   manualReviewRunning = true;
   try {
     return await (await import("./vector-memory-runtime.mjs")).runBeingReview("ash", askBeing, 10);

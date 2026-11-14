@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 type Level = 'ok' | 'amber' | 'red';
 interface Health {
-  beingId: string; recallEnabled: boolean; decayLambda: number; total: number; pinned: number; pending: number;
+  beingId: string; recallEnabled: boolean; reviewEnabled: boolean; decayLambda: number; total: number; pinned: number; pending: number;
   oldestPendingDays: number; lastReview: string | null; unrated: number; pinRequests: number;
   wordingProposals: number; conflicts: number; uncapturedMessages: number; level: Level;
 }
@@ -253,11 +253,20 @@ export default function MemoryDashboard({ apiBase = '/api/memory', adminToken }:
 
       {current && (
         <div className="vm-bar" style={{ alignItems: 'center', justifyContent: 'space-between' }}>
-          <label className="vm-switch">
-            <input type="checkbox" checked={current.recallEnabled}
-              onChange={(e) => act(`/beings/${being}/recall`, { enabled: e.target.checked })} />
-            Recall {current.recallEnabled ? 'on' : 'off'}
-          </label>
+          <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 18 }}>
+            <label className="vm-switch" title="Allow Ash to receive memory review batches">
+              <input data-testid="toggle-reviews" type="checkbox" aria-label="Enable REVIEWS for Ash"
+                checked={current.reviewEnabled}
+                onChange={(e) => act(`/beings/${being}/reviews`, { enabled: e.target.checked })} />
+              REVIEWS {current.reviewEnabled ? 'On' : 'Off'}
+            </label>
+            <label className="vm-switch" title="Allow relevant Vector Brain memories to be injected into Ash's packet">
+              <input data-testid="toggle-memories" type="checkbox" aria-label="Enable MEMORIES for Ash"
+                checked={current.recallEnabled}
+                onChange={(e) => act(`/beings/${being}/recall`, { enabled: e.target.checked })} />
+              MEMORIES {current.recallEnabled ? 'On' : 'Off'}
+            </label>
+          </div>
           <span style={{ color: 'var(--reed)', fontSize: '.9em' }}>
             {current.total} memories, {current.pinned} pinned, {current.pending} awaiting {being}’s review
           </span>
@@ -330,7 +339,7 @@ export default function MemoryDashboard({ apiBase = '/api/memory', adminToken }:
       {tab === 'health' && (
         <div className="vm-wrap">
           <table className="vm-table">
-            <thead><tr><th>Being</th><th>Awaiting review</th><th>Oldest waiting</th><th>Last review</th><th>Unrated by you</th><th>Recall</th></tr></thead>
+            <thead><tr><th>Being</th><th>Awaiting review</th><th>Oldest waiting</th><th>Last review</th><th>Unrated by you</th><th>Reviews</th><th>Memories</th></tr></thead>
             <tbody>{health.map((h) => (
               <tr key={h.beingId}>
                 <td><span className={`vm-dot ${h.level}`} style={{ display: 'inline-block', marginRight: 8 }} />{h.beingId}</td>
@@ -338,6 +347,7 @@ export default function MemoryDashboard({ apiBase = '/api/memory', adminToken }:
                 <td>{h.pending ? `${h.oldestPendingDays}d` : '—'}</td>
                 <td>{ago(h.lastReview)}</td>
                 <td>{h.unrated}</td>
+                <td>{h.reviewEnabled ? 'On' : 'Off'}</td>
                 <td>{h.recallEnabled ? 'On' : 'Off'}</td>
               </tr>
             ))}</tbody>

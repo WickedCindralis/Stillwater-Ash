@@ -37,7 +37,7 @@ import { stripKingsFingersCommand } from "./kings-fingers-command";
 import { sendKingsFingers } from "./lovense";
 import { ASH_NOTES_MAX_WORDS, type AshDiscordMessage, type AshMessage } from "@workspace/db";
 import { randomUUID } from "node:crypto";
-import { getAshMemoryRecall, recordAshMemoryMessage, getPendingAshMemoryCount, runAshMemoryReview } from "./vector-memory";
+import { getAshMemoryRecall, recordAshMemoryMessage, getPendingAshMemoryCount, getAshReviewsEnabled, runAshMemoryReview } from "./vector-memory";
 import { extractOpenDoors, launchDoorFollowUps, type AshDoor } from "./door-command";
 import {
   ALERT_POLL_SECONDS,
@@ -368,10 +368,13 @@ The Identity and Soul-Sheet above are Ash's public-facing persona packet. Use th
     let pendingReviews = 0;
     let newHeraldComments = 0;
     try {
-      [pendingReviews, newHeraldComments] = await Promise.all([
+      const [pendingCount, heraldCount, reviewsEnabled] = await Promise.all([
         getPendingAshMemoryCount(),
         storage.countUnseenTiktokComments(),
+        getAshReviewsEnabled(),
       ]);
+      pendingReviews = reviewsEnabled === true ? pendingCount : 0;
+      newHeraldComments = heraldCount;
     } catch (error) {
       this.error("Could not build live door counts:", error);
     }

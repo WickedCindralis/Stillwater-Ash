@@ -14,7 +14,7 @@ const DAY_MS = 86_400_000;
 /** One row per being for the dashboard. */
 export async function beingHealth() {
   const r = await query(
-    `SELECT b.being_id, b.recall_enabled, b.decay_lambda,
+    `SELECT b.being_id, b.recall_enabled, b.review_enabled, b.decay_lambda,
        (SELECT count(*) FROM memories m WHERE m.being_id = b.being_id AND m.status <> 'hidden') AS total,
        (SELECT count(*) FROM memories m WHERE m.being_id = b.being_id AND m.status = 'pinned') AS pinned,
        (SELECT count(*) FROM memories m WHERE m.being_id = b.being_id AND m.being_scored = false AND m.status <> 'hidden') AS pending,
@@ -41,6 +41,7 @@ export async function beingHealth() {
     return {
       beingId: row.being_id as string,
       recallEnabled: row.recall_enabled as boolean,
+      reviewEnabled: row.review_enabled as boolean,
       decayLambda: Number(row.decay_lambda),
       total: Number(row.total),
       pinned: Number(row.pinned),

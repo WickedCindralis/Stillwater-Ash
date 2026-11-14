@@ -1,0 +1,2 @@
+ALTER TABLE being_settings
+  ADD COLUMN IF NOT EXISTS review_enabled BOOLEAN NOT NULL DEFAULT true;

@@ -11,7 +11,7 @@ interface Health {
 interface Score { importance: number; strength: number; isFresh: boolean; freshDaysLeft: number }
 interface Memory {
   id: string; content: string; entities: string[]; source: string | null; being_score: number; being_scored: boolean;
-  user_score: number; user_scored: boolean; status: 'active' | 'pinned' | 'hidden'; pin_requested: boolean;
+  user_score: number; user_scored: boolean; final_score_override: number | null; status: 'active' | 'pinned' | 'hidden'; pin_requested: boolean;
   proposed_content: string | null; use_count: number; created_at: string; score: Score; finalScore?: number;
 }
 interface Conflict { id: string; note: string | null; a_id: string; a_content: string; b_id: string; b_content: string }
@@ -60,6 +60,9 @@ const CSS = `
 .vm-rate{display:flex;gap:2px}
 .vm-rate button{width:24px;height:24px;border:1px solid var(--line);background:var(--paper);border-radius:4px;font-size:.75em;cursor:pointer;color:var(--ink);padding:0}
 .vm-rate button[aria-pressed=true]{background:var(--lake);color:#fff;border-color:var(--lake)}
+.vm-final-score{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.vm-final-score input{width:58px;padding:3px 5px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);font:inherit}
+.vm-final-score-trigger{border:0;background:none;color:var(--lake);font:inherit;text-decoration:underline;text-underline-offset:2px;cursor:pointer;padding:0}
 .vm-edit{width:100%;min-height:70px;padding:8px;border:1px solid var(--lake);border-radius:8px;font:inherit;color:var(--ink);background:#fff}
 .vm-section{margin-bottom:22px}
 .vm-section h3{font-size:1rem;margin:0 0 8px;font-weight:600}
@@ -95,6 +98,7 @@ export default function MemoryDashboard({ apiBase = '/api/memory', adminToken }:
   const [wording, setWording] = useState<Memory[]>([]);
   const [conflicts, setConflicts] = useState<Conflict[]>([]);
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
+  const [editingScore, setEditingScore] = useState<{ id: string; value: string } | null>(null);
   const [newText, setNewText] = useState('');
   const [error, setError] = useState('');
 
@@ -147,6 +151,12 @@ export default function MemoryDashboard({ apiBase = '/api/memory', adminToken }:
 
   const act = (path: string, body?: unknown) => run(async () => {
     await api(path, 'POST', body);
+    await Promise.all([loadHealth(), tab === 'queue' ? loadQueue() : loadMemories()]);
+  });
+
+  const saveFinalScore = (id: string, score: number | null) => run(async () => {
+    await api(`/memories/${id}/final-score`, 'PATCH', { score });
+    setEditingScore(null);
     await Promise.all([loadHealth(), tab === 'queue' ? loadQueue() : loadMemories()]);
   });
 
@@ -214,10 +224,29 @@ export default function MemoryDashboard({ apiBase = '/api/memory', adminToken }:
         <button className="vm-btn" data-testid={`button-delete-memory-${m.id}`} onClick={() => permanentlyDelete(m)}>Delete</button>
       </div>
       <div className="vm-meta">
-        <span className="vm-strength" title={`Importance ${m.score.importance.toFixed(1)}`}>
+        <span className="vm-strength" title={`Strength ${m.score.strength.toFixed(1)}`}>
           <span className="vm-track"><span className="vm-fill" style={{ display: 'block', width: `${m.score.strength * 10}%` }} /></span>
           {m.score.strength.toFixed(1)}
         </span>
+        {editingScore?.id === m.id ? (
+          <span className="vm-final-score">
+            <label htmlFor={`final-score-${m.id}`}>Final Score</label>
+            <input id={`final-score-${m.id}`} type="number" min="1" max="10" step="1"
+              value={editingScore.value} placeholder={m.score.importance.toFixed(1)}
+              onChange={(e) => setEditingScore({ id: m.id, value: e.target.value })}
+              aria-label={`Set final score for memory ${m.id}`} />
+            <button className="vm-btn primary" disabled={!Number.isInteger(Number(editingScore.value)) || Number(editingScore.value) < 1 || Number(editingScore.value) > 10}
+              onClick={() => saveFinalScore(m.id, Number(editingScore.value))}>Save</button>
+            {m.final_score_override !== null && <button className="vm-btn" onClick={() => saveFinalScore(m.id, null)}>Auto</button>}
+            <button className="vm-btn" onClick={() => setEditingScore(null)}>Cancel</button>
+          </span>
+        ) : (
+          <button className="vm-final-score-trigger" title="Click to set a total score override"
+            aria-label={`Final score ${m.final_score_override ?? m.score.importance.toFixed(1)} for memory ${m.id}. Click to edit.`}
+            onClick={() => setEditingScore({ id: m.id, value: m.final_score_override === null ? '' : String(m.final_score_override) })}>
+            Final Score {m.final_score_override ?? m.score.importance.toFixed(1)}
+          </button>
+        )}
         {m.status === 'pinned' && <span className="vm-tag pin">Pinned</span>}
         {m.score.isFresh && m.status !== 'pinned' && <span className="vm-tag fresh">Fresh, {m.score.freshDaysLeft}d left</span>}
         {!m.user_scored && <span className="vm-tag unrated">Unrated</span>}

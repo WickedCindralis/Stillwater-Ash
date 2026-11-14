@@ -31,6 +31,9 @@ assert.ok(wellUsed.strength > unused.strength, 'more use = slower fading');
 const pinned = scoreMemory({ ...base, status: 'pinned', createdAt: ago(900), lastUsedAt: ago(900) });
 assert.equal(pinned.strength, 10, 'pinned memories hold at 10');
 
+const overridden = scoreMemory({ ...base, finalScoreOverride: 3, createdAt: ago(60), lastUsedAt: ago(0) });
+near(overridden.importance, 3, 'final score override replaces the weighted importance');
+
 console.log('All scoring checks passed.\n');
 console.log('Strength of a being-10 / unrated memory, never used again:');
 for (const d of [0, 3, 7, 30, 90, 365]) {

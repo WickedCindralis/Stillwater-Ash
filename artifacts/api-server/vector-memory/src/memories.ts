@@ -15,6 +15,7 @@ export interface MemoryRow {
   being_scored: boolean;
   user_score: number;
   user_scored: boolean;
+  final_score_override: number | null;
   status: MemoryStatus;
   pin_requested: boolean;
   proposed_content: string | null;
@@ -30,7 +31,7 @@ export interface MemoryView extends MemoryRow {
 
 // Everything except the embedding and search_text, which the dashboard never needs.
 export const MEMORY_COLUMNS = `id, being_id, content, entities, source, being_score, being_scored, user_score,
-  user_scored, status, pin_requested, proposed_content, use_count, last_used_at, created_at, updated_at`;
+  user_scored, final_score_override, status, pin_requested, proposed_content, use_count, last_used_at, created_at, updated_at`;
 
 export async function getLambda(beingId: string): Promise<number> {
   const r = await query<{ decay_lambda: number }>('SELECT decay_lambda FROM being_settings WHERE being_id = $1', [beingId]);
@@ -43,6 +44,7 @@ export function withScore(row: MemoryRow, lambda: number): MemoryView {
     score: scoreMemory({
       beingScore: row.being_score,
       userScore: row.user_score,
+      finalScoreOverride: row.final_score_override,
       status: row.status,
       useCount: row.use_count,
       lastUsedAt: new Date(row.last_used_at),
@@ -125,6 +127,7 @@ async function writeRevision(client: pg.PoolClient, row: MemoryRow, editedBy: st
         being_scored: row.being_scored,
         user_score: row.user_score,
         user_scored: row.user_scored,
+        final_score_override: row.final_score_override,
       }),
       row.status,
       note,
@@ -176,6 +179,20 @@ async function simpleUpdate(id: string, editedBy: string, note: string, setSql: 
 // ---- Wicked's controls ----
 export const rateMemory = (id: string, score: number) =>
   simpleUpdate(id, 'wicked', `rated ${clampScore(score)}`, 'user_score = $2, user_scored = true', [clampScore(score)]);
+
+export const setFinalScoreOverride = (id: string, score: number | null) => {
+  if (score === null) {
+    return simpleUpdate(id, 'wicked', 'final score override cleared', 'final_score_override = NULL', []);
+  }
+  const normalized = clampScore(score);
+  return simpleUpdate(
+    id,
+    'wicked',
+    `final score override set to ${normalized}`,
+    'final_score_override = $2',
+    [normalized],
+  );
+};
 
 export const pinMemory = (id: string) =>
   simpleUpdate(id, 'wicked', 'pinned', `status = 'pinned', pin_requested = false`, []);

@@ -12,7 +12,7 @@ async function main() {
     throw new Error(`[memory] WRONG DATABASE: "${host}" is not "${cfg.expectedDbHost}". Migration stopped.`);
   }
   const here = path.dirname(fileURLToPath(import.meta.url));
-  for (const file of ['001_schema.sql', '002_deletions.sql', '003_review_toggle.sql']) {
+  for (const file of ['001_schema.sql', '002_deletions.sql', '003_review_toggle.sql', '004_final_score_override.sql']) {
     const sql = await readFile(path.join(here, '..', 'sql', file), 'utf8');
     await getPool().query(sql);
   }

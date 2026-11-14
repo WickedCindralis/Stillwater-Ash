@@ -5,6 +5,7 @@ export type MemoryStatus = 'active' | 'pinned' | 'hidden';
 export interface ScoreInputs {
   beingScore: number;
   userScore: number;
+  finalScoreOverride?: number | null;
   status: MemoryStatus;
   useCount: number;
   lastUsedAt: Date;
@@ -32,7 +33,7 @@ export function importanceOf(beingScore: number, userScore: number): number {
 
 export function scoreMemory(i: ScoreInputs): ScoreBreakdown {
   const now = i.now ?? new Date();
-  const importance = importanceOf(i.beingScore, i.userScore);
+  const importance = i.finalScoreOverride ?? importanceOf(i.beingScore, i.userScore);
   const daysSinceUsed = Math.max(0, (now.getTime() - i.lastUsedAt.getTime()) / DAY_MS);
   const daysSinceCreated = Math.max(0, (now.getTime() - i.createdAt.getTime()) / DAY_MS);
 

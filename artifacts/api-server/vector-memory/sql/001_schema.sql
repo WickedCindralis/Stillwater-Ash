@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS memories (
   being_scored      BOOLEAN DEFAULT false,                  -- false = summarizer's provisional score
   user_score        SMALLINT NOT NULL DEFAULT 5 CHECK (user_score BETWEEN 1 AND 10),
   user_scored       BOOLEAN DEFAULT false,                  -- false = Wicked hasn't rated (default 5)
+  final_score_override SMALLINT CHECK (final_score_override BETWEEN 1 AND 10),
   status            TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'pinned', 'hidden')),
   pin_requested     BOOLEAN DEFAULT false,
   proposed_content  TEXT,                                   -- being's suggested wording fix, awaiting Wicked

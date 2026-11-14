@@ -2,6 +2,7 @@ export {
   initMemory,
   isRecallEnabled,
   memoryRouter,
+  memoriesForModelCalls,
   pendingCount,
   recallForPrompt,
   recordMessage,

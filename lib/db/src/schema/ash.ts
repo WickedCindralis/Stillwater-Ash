@@ -227,6 +227,7 @@ export const ashModelCallLogs = pgTable(
     cachedTokens: integer("cached_tokens").notNull().default(0),
     status: text("status").notNull().default("success"),
     responseText: text("response_text").notNull().default(""),
+    correlationId: text("correlation_id").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [index("ash_model_call_logs_created_idx").on(table.createdAt)],
@@ -432,8 +433,8 @@ export const updateStoryChapterSchema = z.object({
 
 export type AshState = typeof ashState.$inferSelect;
 export type AshMessage = typeof ashMessages.$inferSelect;
-export type AshModelCallLog = typeof ashModelCallLogs.$inferSelect;
-export type InsertAshModelCallLog = z.infer<typeof insertAshModelCallLogSchema>;
+export type AshModelCallLog = typeof ashModelCallLogs.$inferSelect & { correlationId: string };
+export type InsertAshModelCallLog = z.infer<typeof insertAshModelCallLogSchema> & { correlationId?: string };
 export type InsertMessage = z.infer<typeof insertMessageSchema>;
 export type AshDiaryEntry = typeof ashDiaryEntries.$inferSelect;
 export type InsertDiaryEntry = z.infer<typeof insertDiaryEntrySchema>;

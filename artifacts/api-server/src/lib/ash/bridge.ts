@@ -721,6 +721,7 @@ RULES FOR YOUR REPLY:
     songOriginId?: string,
     allowKingsFingers = false,
     recallContext?: string,
+    memoryCorrelationId?: string,
   ): Promise<string> {
     if (!this.openai) {
       await raiseAshAlert("bridge_missing_key", "critical", "Ash can't reply because the OpenAI key is missing.", "Neither OPENAI_API_KEY nor ASH_OPENAI_API_KEY is configured.");
@@ -739,6 +740,7 @@ RULES FOR YOUR REPLY:
     }
 
     const model = await this.resolveModel();
+    const callCorrelationId = hangout?.correlationId || memoryCorrelationId || randomUUID();
     let messages = await this.buildMessages(userMessage, source, imageDataUrl, {
       includeHistory: source !== "memory_review",
       includeRecall: source !== "memory_review",
@@ -819,6 +821,7 @@ RULES FOR YOUR REPLY:
         cachedTokens,
         status: "success",
         responseText: createdText,
+        correlationId: callCorrelationId,
       }).catch((error) => this.error("Model call log save failed:", error));
       if (totalTokens > 0) {
         try {
@@ -894,6 +897,7 @@ RULES FOR YOUR REPLY:
         cachedTokens: 0,
         status: "failed",
         responseText: "",
+        correlationId: callCorrelationId,
       }).catch((logError) => this.error("Failed model call log save failed:", logError));
       const detail = `HTTP status=${status || "unknown"}; error code=${errorCode}; requestId=${failedRequestId}; ${errMsg}`;
       if (status === 401) {
@@ -1235,6 +1239,7 @@ ${history.map((message) => `${message.role === "wicked" ? "Wicked" : "Ash"}: ${m
         cachedTokens,
         status: "success",
         responseText: text,
+        correlationId,
       }).catch((error) => this.error("Door model call log save failed:", error));
       if (response.usage?.total_tokens) {
         recordAshTokenUsage(response.usage.total_tokens);
@@ -1250,6 +1255,7 @@ ${history.map((message) => `${message.role === "wicked" ? "Wicked" : "Ash"}: ${m
         cachedTokens: 0,
         status: "failed",
         responseText: "",
+        correlationId,
       }).catch((logError) => this.error("Failed door model call log save failed:", logError));
       this.error(`Door provider failure [door=${door}, durationMs=${Date.now() - startedAt}, correlationId=${correlationId}]:`, error);
       throw error;
@@ -1418,11 +1424,11 @@ ${history.map((message) => `${message.role === "wicked" ? "Wicked" : "Ash"}: ${m
 
   // ── Public entry: Wicked sends a private message ──
   async handleWickedMessage(content: string, imageDataUrl?: string, requestImage = false): Promise<{ text: string; imageUrl: string }> {
-    await recordAshMemoryMessage("wicked", content, "chat");
     const turnCorrelationId = randomUUID();
+    await recordAshMemoryMessage("wicked", content, "chat", turnCorrelationId);
     this.log(`Private message turn [correlationId=${turnCorrelationId}]`);
     let prompt = maybeAddImageInstruction(content, requestImage);
-    let rawReply = await this.callOpenAI(prompt, "private_message", imageDataUrl, null, undefined, undefined, !imageDataUrl, content);
+    let rawReply = await this.callOpenAI(prompt, "private_message", imageDataUrl, null, undefined, undefined, !imageDataUrl, content, turnCorrelationId);
     if (!rawReply) return { text: "", imageUrl: "" }; // kill switch engaged
 
     const openedDoors: AshDoor[] = [];
@@ -1449,6 +1455,7 @@ Your screenshot request was fulfilled and the fresh desktop image is attached to
             undefined,
             false,
             content,
+            turnCorrelationId,
           );
           rawReply = followUp || initialScreenCommand.text;
         } catch (error) {
@@ -1490,7 +1497,8 @@ Your screenshot request was fulfilled and the fresh desktop image is attached to
     const allowed = new Map([[message.id, message]]);
     const leaseId = message.deliveryLeaseId;
     if (!leaseId) throw new Error("Owner Discord call is missing a delivery lease");
-    await recordAshMemoryMessage(message.authorName, message.content, "discord");
+    const memoryCorrelationId = randomUUID();
+    await recordAshMemoryMessage(message.authorName, message.content, "discord", memoryCorrelationId);
     let rawReply = "";
     try {
       const packetOptions = await this.buildDiscordPacketOptions(message.guildId);
@@ -1501,6 +1509,7 @@ Your screenshot request was fulfilled and the fresh desktop image is attached to
         "discord_owner",
         undefined, undefined, undefined, `discord-owner:${message.id}`,
         false, message.content,
+        memoryCorrelationId,
       );
       if (!rawReply) {
         const currentState = await storage.getState();

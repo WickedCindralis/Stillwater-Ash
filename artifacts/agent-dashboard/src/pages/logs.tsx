@@ -13,6 +13,11 @@ type ModelCallLog = {
   cachingPercent: number | null;
   status: string;
   responseText: string;
+  vectorMemories: {
+    memories: Array<{ id: string; content: string; source: string | null; createdAt: string }>;
+    capturePending: boolean;
+    hasCapture: boolean;
+  } | null;
   createdAt: string;
 };
 
@@ -31,6 +36,7 @@ const fullDateFormatter = new Intl.DateTimeFormat(undefined, {
 
 export default function LogsPage() {
   const [expandedLogId, setExpandedLogId] = useState<number | null>(null);
+  const [expandedMemoryLogId, setExpandedMemoryLogId] = useState<number | null>(null);
   const logsQuery = useQuery<{ logs: ModelCallLog[] }>({
     queryKey: ["/api/logs"],
     refetchInterval: 15_000,
@@ -149,6 +155,41 @@ export default function LogsPage() {
                             ) : (
                               <p className="text-xs text-white/40">No response text is available for this log entry.</p>
                             )}
+                            <div className="mt-4 border-t border-white/[0.08] pt-3">
+                              <button
+                                type="button"
+                                onClick={() => setExpandedMemoryLogId((current) => current === entry.id ? null : entry.id)}
+                                aria-expanded={expandedMemoryLogId === entry.id}
+                                aria-controls={`model-log-memories-${entry.id}`}
+                                className="inline-flex items-center gap-2 rounded border border-violet-300/20 bg-violet-300/[0.05] px-3 py-2 text-xs text-violet-100/75 transition hover:border-violet-200/40 hover:text-violet-100"
+                                data-testid={`button-expand-model-log-memories-${entry.id}`}
+                              >
+                                <ChevronDown className={`h-3 w-3 transition-transform ${expandedMemoryLogId === entry.id ? "rotate-180" : ""}`} />
+                                Vector Brain memories
+                              </button>
+                              {expandedMemoryLogId === entry.id && (
+                                <div id={`model-log-memories-${entry.id}`} className="mt-3 space-y-2" data-testid={`details-model-log-memories-${entry.id}`}>
+                                  {!entry.vectorMemories ? (
+                                    <p className="text-xs text-white/40">Vector Brain memory details are unavailable for this call.</p>
+                                  ) : entry.vectorMemories.capturePending ? (
+                                    <p className="text-xs text-amber-100/65">Memory capture is queued and may stay pending while Vector Brain capture is paused. Refresh the logs to check again.</p>
+                                  ) : entry.vectorMemories.memories.length > 0 ? (
+                                    entry.vectorMemories.memories.map((memory) => (
+                                      <article key={memory.id} className="rounded border border-violet-300/10 bg-violet-950/20 px-3 py-2">
+                                        <p className="whitespace-pre-wrap break-words font-mono text-xs leading-5 text-violet-100/75">{memory.content}</p>
+                                        <p className="mt-1 text-[10px] text-white/35">
+                                          {memory.source || "unknown source"} · {new Date(memory.createdAt).toLocaleString()}
+                                        </p>
+                                      </article>
+                                    ))
+                                  ) : entry.vectorMemories.hasCapture ? (
+                                    <p className="text-xs text-white/40">Capture finished; Vector Brain added no new memories for this conversation.</p>
+                                  ) : (
+                                    <p className="text-xs text-white/40">No Vector Brain capture is linked to this model call.</p>
+                                  )}
+                                </div>
+                              )}
+                            </div>
                           </div>
                         )}
                       </div>

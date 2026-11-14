@@ -51,7 +51,7 @@ async function endDisconnectedHangout(session: Awaited<ReturnType<typeof storage
   return stopped;
 }
 
-async function captureAndReply(sessionId: string, generation: number, lease: string, prompt: string): Promise<AshMessage> {
+async function captureAndReply(sessionId: string, generation: number, lease: string, prompt: string, correlationId = randomUUID()): Promise<AshMessage> {
   const current = await storage.getHangoutSession();
   if (current.sessionId !== sessionId || current.generation !== generation) {
     throw new Error("Hangout was invalidated before the screenshot could be delivered");
@@ -60,7 +60,6 @@ async function captureAndReply(sessionId: string, generation: number, lease: str
     await endDisconnectedHangout(current);
     throw new Error("Hangout companion is offline");
   }
-  const correlationId = randomUUID();
   let startedAt = Date.now();
   logger.info(`[hangout] capture start sessionId=${sessionId} correlationId=${correlationId}`);
   let capture;
@@ -207,10 +206,11 @@ export async function sendHangoutMessage(content: string): Promise<{ wickedMessa
   const lease = await storage.acquireHangoutLease(session.sessionId);
   if (!lease) throw new Error("A Hangout exchange is already in progress");
   try {
-    await recordAshMemoryMessage("wicked", content, "chat");
+    const correlationId = randomUUID();
+    await recordAshMemoryMessage("wicked", content, "chat", correlationId);
     const wickedMessage = await storage.createMessage({ role: "wicked", content: content.trim(), imageUrl: "", source: "private_message" });
     await storage.touchHangoutActivity(session.sessionId, session.generation);
-    const ashMessage = await captureAndReply(session.sessionId, session.generation, lease.token, content.trim());
+    const ashMessage = await captureAndReply(session.sessionId, session.generation, lease.token, content.trim(), correlationId);
     const screenshotActivityId = await storage.getHangoutScreenshotActivityForMessage(ashMessage.id, session.sessionId);
     if (screenshotActivityId == null) throw new Error("Hangout screenshot mapping could not be persisted");
     return { wickedMessage, ashMessage, screenshotActivityId };

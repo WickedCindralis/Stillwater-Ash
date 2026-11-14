@@ -1658,7 +1658,7 @@ Your screenshot request was fulfilled and the fresh desktop image is attached to
 
   private buildStaticSelfPrompt(): string {
     return `[PROACTIVE PING — REFLECTIVE WINDOW]
-Take a quiet moment. Wicked isn't here. Open a door if you want one, or reply NONE.`;
+Take a quiet moment. This is not a message from Wicked. Open a door if you want one, or reply NONE.`;
   }
 
   private async selfPromptLoop() {

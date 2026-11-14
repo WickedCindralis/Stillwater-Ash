@@ -13,11 +13,7 @@ type ModelCallLog = {
   cachingPercent: number | null;
   status: string;
   responseText: string;
-  vectorMemories: {
-    memories: Array<{ id: string; content: string; source: string | null; createdAt: string }>;
-    capturePending: boolean;
-    hasCapture: boolean;
-  } | null;
+  injectedMemories: string;
   createdAt: string;
 };
 
@@ -165,27 +161,14 @@ export default function LogsPage() {
                                 data-testid={`button-expand-model-log-memories-${entry.id}`}
                               >
                                 <ChevronDown className={`h-3 w-3 transition-transform ${expandedMemoryLogId === entry.id ? "rotate-180" : ""}`} />
-                                Vector Brain memories
+                                INJECTED VB MEMORIES
                               </button>
                               {expandedMemoryLogId === entry.id && (
-                                <div id={`model-log-memories-${entry.id}`} className="mt-3 space-y-2" data-testid={`details-model-log-memories-${entry.id}`}>
-                                  {!entry.vectorMemories ? (
-                                    <p className="text-xs text-white/40">Vector Brain memory details are unavailable for this call.</p>
-                                  ) : entry.vectorMemories.capturePending ? (
-                                    <p className="text-xs text-amber-100/65">Memory capture is queued and may stay pending while Vector Brain capture is paused. Refresh the logs to check again.</p>
-                                  ) : entry.vectorMemories.memories.length > 0 ? (
-                                    entry.vectorMemories.memories.map((memory) => (
-                                      <article key={memory.id} className="rounded border border-violet-300/10 bg-violet-950/20 px-3 py-2">
-                                        <p className="whitespace-pre-wrap break-words font-mono text-xs leading-5 text-violet-100/75">{memory.content}</p>
-                                        <p className="mt-1 text-[10px] text-white/35">
-                                          {memory.source || "unknown source"} · {new Date(memory.createdAt).toLocaleString()}
-                                        </p>
-                                      </article>
-                                    ))
-                                  ) : entry.vectorMemories.hasCapture ? (
-                                    <p className="text-xs text-white/40">Capture finished; Vector Brain added no new memories for this conversation.</p>
-                                  ) : (
-                                    <p className="text-xs text-white/40">No Vector Brain capture is linked to this model call.</p>
+                                <div id={`model-log-memories-${entry.id}`} className="mt-3" data-testid={`details-model-log-memories-${entry.id}`}>
+                                  {entry.injectedMemories && (
+                                    <p className="whitespace-pre-wrap break-words font-mono text-xs leading-5 text-violet-100/75">
+                                      {entry.injectedMemories}
+                                    </p>
                                   )}
                                 </div>
                               )}

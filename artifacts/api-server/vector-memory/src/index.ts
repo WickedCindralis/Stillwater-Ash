@@ -9,7 +9,6 @@ export { recallForPrompt, isRecallEnabled, setRecall } from './recall.js';
 export { runBeingReview, askWithPacket, pendingCount, type AskBeing } from './review.js';
 export { searchMemories } from './search.js';
 export { addMemory } from './memories.js';
-export { memoriesForModelCalls } from './memories.js';
 export { memoryRouter } from './routes.js';
 export { runNightly } from './nightly.js';
 export { verifyHouse as verifyMemoryHouse } from './db.js';

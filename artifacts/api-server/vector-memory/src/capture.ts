@@ -10,16 +10,14 @@ export async function recordMessage(
   role: 'wicked' | 'being' | string,
   content: string,
   source: 'chat' | 'discord' | 'voice' | string = 'chat',
-  modelCallCorrelationId?: string,
 ): Promise<void> {
   if (!content?.trim()) return;
   await ensureBeing(beingId);
-  await query('INSERT INTO capture_buffer (being_id, role, content, source, model_call_correlation_id) VALUES ($1, $2, $3, $4, $5)', [
+  await query('INSERT INTO capture_buffer (being_id, role, content, source) VALUES ($1, $2, $3, $4)', [
     beingId,
     role,
     content,
     source,
-    modelCallCorrelationId ?? null,
   ]);
 }
 
@@ -103,11 +101,11 @@ export async function captureBeing(beingId: string): Promise<number> {
   let created = 0;
   let messagesRead = 0;
   for (;;) {
-    let batch: { id: string; role: string; content: string; source: string; model_call_correlation_id: string | null }[];
+    let batch: { id: string; role: string; content: string; source: string }[];
     try {
       batch = await withTransaction(async (client) => {
-      const selected = await client.query<{ id: string; role: string; content: string; source: string; model_call_correlation_id: string | null }>(
-        `SELECT id, role, content, source, model_call_correlation_id FROM capture_buffer
+      const selected = await client.query<{ id: string; role: string; content: string; source: string }>(
+        `SELECT id, role, content, source FROM capture_buffer
          WHERE being_id = $1 AND captured = false
          ORDER BY created_at LIMIT $2
          FOR UPDATE SKIP LOCKED`,
@@ -136,7 +134,7 @@ export async function captureBeing(beingId: string): Promise<number> {
       const source = batch[batch.length - 1].source ?? 'chat';
       const drafts = await summarize(beingId, transcript);
       for (const d of drafts) {
-        const memory = await addMemory({
+        await addMemory({
           beingId,
           content: d.content.trim(),
           entities: Array.isArray(d.entities) ? d.entities.filter((e) => typeof e === 'string') : undefined,
@@ -145,17 +143,6 @@ export async function captureBeing(beingId: string): Promise<number> {
           source,
         });
         created++;
-        const correlations = [...new Set(batch.map((row) => row.model_call_correlation_id).filter((id): id is string => Boolean(id)))];
-        if (correlations.length) {
-          await query(
-            `INSERT INTO memory_model_call_links (model_call_correlation_id, memory_id)
-             SELECT correlation_id, $1 FROM unnest($2::text[]) AS correlation_id
-             ON CONFLICT DO NOTHING`,
-            [memory.id, correlations],
-          ).catch((error) => {
-            console.error('[memory] Memory saved, but model-call attribution failed.', (error as Error).message);
-          });
-        }
       }
       await query('UPDATE capture_buffer SET captured = true WHERE id = ANY($1::bigint[])', [ids]);
     } catch (error) {

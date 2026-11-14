@@ -28,7 +28,6 @@ import {
 } from "../lib/ash/hangout";
 import { ashBridge, type AshPacketPreview } from "../lib/ash/bridge";
 import { getAshRecallEnabled } from "../lib/ash/vector-memory";
-import { memoriesForModelCalls } from "../lib/ash/vector-memory-runtime.mjs";
 import {
   acknowledgeAllAshAlerts,
   acknowledgeAshAlert,
@@ -921,17 +920,9 @@ router.get("/logs", requireAuth, async (req, res): Promise<void> => {
   const requestedLimit = Number(req.query["limit"] ?? 200);
   const limit = Number.isSafeInteger(requestedLimit) ? requestedLimit : 200;
   const logs = await storage.listModelCallLogs(limit);
-  const correlationIds = logs.map((entry) => entry.correlationId).filter((id): id is string => Boolean(id));
-  let memoryCalls: Awaited<ReturnType<typeof memoriesForModelCalls>> = {};
-  try {
-    memoryCalls = await memoriesForModelCalls(correlationIds);
-  } catch (error) {
-    req.log.warn({ err: error }, "Could not load Vector Brain memories for model logs");
-  }
   res.json({
     logs: logs.map((entry) => ({
       ...entry,
-      vectorMemories: entry.correlationId ? memoryCalls[entry.correlationId] ?? null : null,
       cachingPercent: entry.inputTokens > 0
         ? Math.round((entry.cachedTokens / entry.inputTokens) * 1000) / 10
         : null,

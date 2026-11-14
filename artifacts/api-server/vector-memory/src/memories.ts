@@ -104,46 +104,6 @@ export async function addMemory(m: NewMemory): Promise<MemoryRow> {
   return r.rows[0];
 }
 
-export async function memoriesForModelCalls(correlationIds: string[]) {
-  if (!correlationIds.length) return {};
-  const result = await query<MemoryRow & { model_call_correlation_id: string }>(
-    `SELECT l.model_call_correlation_id, m.id, m.being_id, m.content, m.entities, m.source,
-            m.being_score, m.being_scored, m.user_score, m.user_scored, m.status,
-            m.pin_requested, m.proposed_content, m.use_count, m.last_used_at, m.created_at, m.updated_at
-     FROM memory_model_call_links l
-     JOIN memories m ON m.id = l.memory_id
-     WHERE l.model_call_correlation_id = ANY($1::text[])
-     ORDER BY m.created_at DESC, m.id DESC`,
-    [correlationIds],
-  );
-  const pending = await query<{ model_call_correlation_id: string; pending: boolean }>(
-    `SELECT model_call_correlation_id, bool_or(captured IS DISTINCT FROM true) AS pending
-     FROM capture_buffer
-     WHERE model_call_correlation_id = ANY($1::text[])
-     GROUP BY model_call_correlation_id`,
-    [correlationIds],
-  );
-  const grouped: Record<string, {
-    memories: Array<{ id: string; content: string; source: string | null; createdAt: Date }>;
-    capturePending: boolean;
-    hasCapture: boolean;
-  }> = {};
-  for (const correlationId of correlationIds) grouped[correlationId] = { memories: [], capturePending: false, hasCapture: false };
-  for (const row of pending.rows) {
-    grouped[row.model_call_correlation_id].hasCapture = true;
-    grouped[row.model_call_correlation_id].capturePending = row.pending;
-  }
-  for (const row of result.rows) {
-    (grouped[row.model_call_correlation_id] ??= { memories: [], capturePending: false, hasCapture: false }).memories.push({
-      id: row.id,
-      content: row.content,
-      source: row.source,
-      createdAt: row.created_at,
-    });
-  }
-  return grouped;
-}
-
 async function lockRow(client: pg.PoolClient, id: string, beingId?: string): Promise<MemoryRow> {
   const r = await client.query<MemoryRow>(
     `SELECT ${MEMORY_COLUMNS} FROM memories WHERE id = $1 ${beingId ? 'AND being_id = $2' : ''} FOR UPDATE`,

@@ -206,11 +206,10 @@ export async function sendHangoutMessage(content: string): Promise<{ wickedMessa
   const lease = await storage.acquireHangoutLease(session.sessionId);
   if (!lease) throw new Error("A Hangout exchange is already in progress");
   try {
-    const correlationId = randomUUID();
-    await recordAshMemoryMessage("wicked", content, "chat", correlationId);
+    await recordAshMemoryMessage("wicked", content, "chat");
     const wickedMessage = await storage.createMessage({ role: "wicked", content: content.trim(), imageUrl: "", source: "private_message" });
     await storage.touchHangoutActivity(session.sessionId, session.generation);
-    const ashMessage = await captureAndReply(session.sessionId, session.generation, lease.token, content.trim(), correlationId);
+    const ashMessage = await captureAndReply(session.sessionId, session.generation, lease.token, content.trim());
     const screenshotActivityId = await storage.getHangoutScreenshotActivityForMessage(ashMessage.id, session.sessionId);
     if (screenshotActivityId == null) throw new Error("Hangout screenshot mapping could not be persisted");
     return { wickedMessage, ashMessage, screenshotActivityId };

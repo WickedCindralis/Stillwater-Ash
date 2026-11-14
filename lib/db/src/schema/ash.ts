@@ -227,6 +227,7 @@ export const ashModelCallLogs = pgTable(
     cachedTokens: integer("cached_tokens").notNull().default(0),
     status: text("status").notNull().default("success"),
     responseText: text("response_text").notNull().default(""),
+    injectedMemories: text("injected_memories").notNull().default(""),
     correlationId: text("correlation_id").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

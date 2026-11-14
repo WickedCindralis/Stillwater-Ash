@@ -69,8 +69,8 @@ export interface IStorage {
   getAllMessages(): Promise<AshMessage[]>;
   purgeMessagesKeepLast(keep: number): Promise<number>;
   getMessageById(id: number): Promise<AshMessage | null>;
-  listModelCallLogs(limit?: number): Promise<Array<AshModelCallLog & { correlationId?: string }>>;
-  recordModelCallLog(log: InsertAshModelCallLog & { correlationId?: string }): Promise<void>;
+  listModelCallLogs(limit?: number): Promise<Array<AshModelCallLog & { correlationId?: string; injectedMemories?: string }>>;
+  recordModelCallLog(log: InsertAshModelCallLog & { correlationId?: string; injectedMemories?: string }): Promise<void>;
   saveMessageTtsAudio(id: number, audioBytes: Buffer): Promise<void>;
   getMessageTtsAudio(id: number): Promise<Buffer | null>;
   createMessage(msg: InsertMessage): Promise<AshMessage>;
@@ -902,13 +902,13 @@ export class DbStorage implements IStorage {
     return rows[0]?.audioBytes ?? null;
   }
 
-  async listModelCallLogs(limit = 200): Promise<Array<AshModelCallLog & { correlationId?: string }>> {
+  async listModelCallLogs(limit = 200): Promise<Array<AshModelCallLog & { correlationId?: string; injectedMemories?: string }>> {
     return db.select().from(ashModelCallLogs)
       .orderBy(desc(ashModelCallLogs.createdAt), desc(ashModelCallLogs.id))
       .limit(Math.min(Math.max(Math.trunc(limit), 1), 500));
   }
 
-  async recordModelCallLog(log: InsertAshModelCallLog & { correlationId?: string }): Promise<void> {
+  async recordModelCallLog(log: InsertAshModelCallLog & { correlationId?: string; injectedMemories?: string }): Promise<void> {
     await db.insert(ashModelCallLogs).values(log);
   }
 

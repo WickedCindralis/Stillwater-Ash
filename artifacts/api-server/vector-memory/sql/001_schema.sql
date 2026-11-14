@@ -90,13 +90,3 @@ CREATE INDEX IF NOT EXISTS memories_being_status_idx ON memories (being_id, stat
 CREATE INDEX IF NOT EXISTS memories_search_idx ON memories USING gin (search_text);
 CREATE INDEX IF NOT EXISTS memories_entities_idx ON memories USING gin (entities);
 CREATE INDEX IF NOT EXISTS capture_buffer_pending_idx ON capture_buffer (being_id, captured, created_at);
-
-ALTER TABLE capture_buffer ADD COLUMN IF NOT EXISTS model_call_correlation_id TEXT;
-CREATE TABLE IF NOT EXISTS memory_model_call_links (
-  model_call_correlation_id TEXT NOT NULL,
-  memory_id BIGINT NOT NULL REFERENCES memories(id) ON DELETE CASCADE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  PRIMARY KEY (model_call_correlation_id, memory_id)
-);
-CREATE INDEX IF NOT EXISTS memory_model_call_links_correlation_idx
-  ON memory_model_call_links (model_call_correlation_id);

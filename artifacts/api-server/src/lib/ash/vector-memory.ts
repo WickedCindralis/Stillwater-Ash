@@ -36,12 +36,11 @@ export async function recordAshMemoryMessage(
   role: "wicked" | "being" | string,
   text: string,
   source: "chat" | "discord" | string,
-  modelCallCorrelationId?: string,
 ): Promise<void> {
   if (!ready || !text.trim()) return;
   try {
     await verifyMemoryConnection();
-    await recordMessage("ash", role, text, source, modelCallCorrelationId);
+    await recordMessage("ash", role, text, source);
     await resolveAshAlert("memory_capture_failure");
   } catch (error) {
     logger.warn({ err: error, source }, "Vector Memory message recording failed");

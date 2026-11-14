@@ -67,6 +67,7 @@ export interface IStorage {
   appendAshNote(entry: string, maxWords: number): Promise<{ saved: boolean; wordCount: number }>;
   getMessages(limit?: number, beforeId?: number): Promise<Array<AshMessage & { ttsAudioAvailable: boolean }>>;
   getAllMessages(): Promise<AshMessage[]>;
+  getLastWickedPrivateMessage(): Promise<AshMessage | null>;
   purgeMessagesKeepLast(keep: number): Promise<number>;
   getMessageById(id: number): Promise<AshMessage | null>;
   listModelCallLogs(limit?: number): Promise<Array<AshModelCallLog & { correlationId?: string; injectedMemories?: string }>>;
@@ -852,6 +853,14 @@ export class DbStorage implements IStorage {
       .from(ashMessages)
       .where(eq(ashMessages.source, "private_message"))
       .orderBy(ashMessages.id);
+  }
+
+  async getLastWickedPrivateMessage(): Promise<AshMessage | null> {
+    const rows = await db.select().from(ashMessages)
+      .where(and(eq(ashMessages.source, "private_message"), eq(ashMessages.role, "wicked")))
+      .orderBy(desc(ashMessages.createdAt), desc(ashMessages.id))
+      .limit(1);
+    return rows[0] ?? null;
   }
 
   async purgeMessagesKeepLast(keep: number): Promise<number> {

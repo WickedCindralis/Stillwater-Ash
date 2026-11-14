@@ -301,6 +301,37 @@ export class AshBridge {
     }) + " (Eastern)";
   }
 
+  private getProactiveTimestamp(): string {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      weekday: "long",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+      timeZone: "America/New_York",
+    }).formatToParts(new Date());
+    const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
+    return `${part("weekday")}, ${part("month")} ${part("day")}, ${part("year")}, ${part("hour")}:${part("minute")} ${part("dayPeriod")} Eastern`;
+  }
+
+  private async buildProactivePrompt(): Promise<string> {
+    const [lastMessage, doorMenu] = await Promise.all([
+      storage.getLastWickedPrivateMessage(),
+      this.buildDoorMenu(),
+    ]);
+    let ageLine = "Wicked hasn't sent a private message yet.";
+    if (lastMessage) {
+      const elapsedMs = Math.max(0, Date.now() - new Date(lastMessage.createdAt).getTime());
+      const hoursAgo = Math.floor(elapsedMs / 3_600_000);
+      ageLine = hoursAgo === 0
+        ? "Wicked's last private message was less than 1 hour ago."
+        : `Wicked's last private message was about ${hoursAgo} hour${hoursAgo === 1 ? "" : "s"} ago.`;
+    }
+    return `[PROACTIVE WINDOW — ${this.getProactiveTimestamp()}]\n${ageLine}\n\n${this.buildStaticSelfPrompt()}\n\n${doorMenu}`;
+  }
+
   private buildDiscordMessages(
     userMessage: string,
     identity: string,
@@ -427,11 +458,14 @@ NOTES - add a note that stays in your packet`;
     }
 
     // Volatile developer message: live timestamp + Wicked's current status.
-    let volatile = `[CURRENT TIMESTAMP: ${this.getCurrentTimestamp()}]\nAlways use 12-hour AM/PM format when referencing times. Never use military/24-hour time.`;
+    const deferVolatileForSelfPrompt = source === "self_prompt";
+    let volatile = deferVolatileForSelfPrompt
+      ? ""
+      : `[CURRENT TIMESTAMP: ${this.getCurrentTimestamp()}]\nAlways use 12-hour AM/PM format when referencing times. Never use military/24-hour time.`;
     if (packetState && !isDiscord) {
       const wickedStatus = (packetState.wickedStatus || "online").toUpperCase();
       const statusMessage = (packetState.wickedStatusMessage || "").trim();
-      volatile += `\n\n[WICKED STATUS: ${wickedStatus}${statusMessage ? ` — ${statusMessage}` : ""}]`;
+      volatile += `${volatile ? "\n\n" : ""}[WICKED STATUS: ${wickedStatus}${statusMessage ? ` — ${statusMessage}` : ""}]`;
     }
     // Ongoing chess game: let Ash know in ANY conversation (chat or reflective
     // window) so he can bring it up himself — and know not to wait when paused.
@@ -440,7 +474,7 @@ NOTES - add a note that stays in your packet`;
         const chessGame = await storage.getCurrentChessGame();
         if (chessGame && chessGame.status === "active") {
           const mv = chessGame.moves ? chessGame.moves.split(" ").filter(Boolean) : [];
-          volatile += `\n\n[ONGOING CHESS GAME] You (Black) and Wicked (White) have a chess game in progress — ${mv.length} half-moves played${mv.length > 0 ? `, most recent: ${mv.slice(-6).join(" ")}` : " (board still fresh)"}. Board FEN: ${chessGame.fen}. It's Wicked's move; the board lives in the app. `;
+          volatile += `${volatile ? "\n\n" : ""}[ONGOING CHESS GAME] You (Black) and Wicked (White) have a chess game in progress — ${mv.length} half-moves played${mv.length > 0 ? `, most recent: ${mv.slice(-6).join(" ")}` : " (board still fresh)"}. Board FEN: ${chessGame.fen}. It's Wicked's move; the board lives in the app. `;
           volatile += chessGame.paused === 1
             ? "Wicked has PAUSED the game — she's stepped away from the board (perhaps to sleep). No need to wait up for her move; the board keeps."
             : "Feel free to bring the game up, needle her about her next move, or invite her back to the board if it fits the moment.";
@@ -455,7 +489,7 @@ NOTES - add a note that stays in your packet`;
         const c4 = await storage.getCurrentConnect4Game();
         if (c4 && c4.status === "active") {
           const mv = c4.moves ? c4.moves.split(" ").filter(Boolean) : [];
-          volatile += `\n\n[ONGOING CONNECT FOUR GAME] You (black discs) and Wicked (purple discs) have a Connect Four game going — ${mv.length} drops so far${mv.length > 0 ? ` (columns: ${mv.slice(-8).join(" ")})` : " (rack still empty)"}. It's Wicked's drop; the rack lives in the app. `;
+          volatile += `${volatile ? "\n\n" : ""}[ONGOING CONNECT FOUR GAME] You (black discs) and Wicked (purple discs) have a Connect Four game going — ${mv.length} drops so far${mv.length > 0 ? ` (columns: ${mv.slice(-8).join(" ")})` : " (rack still empty)"}. It's Wicked's drop; the rack lives in the app. `;
           volatile += c4.paused === 1
             ? "Wicked has PAUSED the game — she's stepped away from the rack (perhaps to sleep). No need to wait up for her drop; the rack keeps."
             : "Feel free to bring the game up or invite her back to the rack if it fits the moment.";
@@ -465,11 +499,13 @@ NOTES - add a note that stays in your packet`;
       }
     }
 
-    messages.push({
-      role: "developer",
-      name,
-      content: volatile,
-    });
+    if (volatile && !deferVolatileForSelfPrompt) {
+      messages.push({
+        role: "developer",
+        name,
+        content: volatile,
+      });
+    }
 
     // Recent private conversation, including every persisted image in the bounded history.
     // For proactive self-prompt windows, history inclusion is controlled by a UI toggle.
@@ -580,6 +616,14 @@ RULES FOR YOUR REPLY:
       });
     }
 
+    if (volatile && deferVolatileForSelfPrompt) {
+      messages.push({
+        role: "developer",
+        name,
+        content: volatile,
+      });
+    }
+
     if (imageDataUrl) {
       messages.push({
         role: "developer",
@@ -588,7 +632,7 @@ RULES FOR YOUR REPLY:
       });
       messages.push({
         role: "user",
-        name: "Wicked",
+        name: source === "self_prompt" ? "Stillwater" : "Wicked",
         content: [
           { type: "text", text: userMessage },
           { type: "image_url", image_url: { url: imageDataUrl, detail: "high" } },
@@ -599,7 +643,7 @@ RULES FOR YOUR REPLY:
       messages.push({
         role: "user",
         content: userMessage,
-        name: isDiscord ? "Discord_Public" : "Wicked",
+        name: source === "self_prompt" ? "Stillwater" : isDiscord ? "Discord_Public" : "Wicked",
       });
     }
     if (source === "memory_review") {

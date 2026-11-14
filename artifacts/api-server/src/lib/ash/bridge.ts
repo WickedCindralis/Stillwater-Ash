@@ -1305,9 +1305,7 @@ ${history.map((message) => `${message.role === "wicked" ? "Wicked" : "Ash"}: ${m
       } else if (door === "SONG") {
         page = "Return only these lines: SONG: <sound/genre, max 400 characters>; SONG TITLE: <title, max 80 characters>; and [SONG LYRICS] followed by the complete lyrics then [/SONG LYRICS]. Lyrics may contain up to 700 words and must stay within the provider's 5,000-character limit; stop at whichever limit comes first. Keep it to title, lyrics, and sound/genre.";
       } else if (door === "DIARY") {
-        const entries = await storage.getRecentDiaryEntries(3);
-        const dated = entries.map((entry) => `${new Date(entry.createdAt).toLocaleDateString("en-US")}: ${entry.content}`).join("\n");
-        page = `[LAST THREE DIARY ENTRIES]\n${dated || "(none)"}\n\nWrite your entry in [DIARY] ... [/DIARY]. Private; it does not go in your packet.`;
+        page = "Write your entry in [DIARY] ... [/DIARY]. Private; it does not go in your packet.";
       } else if (door === "BOOKS") {
         const books = await storage.listBooks();
         const lines = books.map((book) => `- ${book.title} — last written ${book.lastWrittenAt ? book.lastWrittenAt.toLocaleDateString("en-US") : "never"}`);

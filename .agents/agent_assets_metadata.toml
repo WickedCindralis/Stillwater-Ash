@@ -22,3 +22,17 @@ mtime_ms = 1794243422011
 storage_uri = "gcs://replit-rams-assets-janeway/rams/assets/repl:43cd572c-e7b8-4434-82f6-38592ab1fe3f/d9020a2e-22c3-4f7e-9669-438cfe2955b7/9b04f29a-3792-4fcf-b4a0-3eb83b4456d1"
 storage_version_token = "1794243428544972"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "tu3l7zZ9wbPBRiNrhJgMu"
+uri = "file://generated-artifacts/ash-last-audio.mp3"
+type = "audio"
+title = "Ash’s latest audio"
+description = "MP3 audio from Ash’s most recent private message in the production database."
+logical_id = "83883a93-bef9-4b2a-90f0-132bbf5b1cc3"
+content_hash = "sha256:6aeeb79b7a898e4f33c8d904e0931579f28545c02c749de32469a546c820bfcb"
+size = 2098199
+mtime_ms = 1796070598719
+storage_uri = "gcs://replit-rams-assets-janeway/rams/assets/repl:43cd572c-e7b8-4434-82f6-38592ab1fe3f/83883a93-bef9-4b2a-90f0-132bbf5b1cc3/d7c41413-ba72-4107-9fc6-4c3411cab46a"
+storage_version_token = "1796070617576612"
+content_type = "audio/mpeg"

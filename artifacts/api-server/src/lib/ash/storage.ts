@@ -53,6 +53,12 @@ const ASH_ID = "ash";
 const currentTokenMonth = sql<string>`to_char(now() AT TIME ZONE 'America/New_York', 'YYYY-MM')`;
 
 export type ActivityFeedItem = AshActivity & { hasScreenshot: boolean };
+export type ChatAudioArchiveItem = {
+  messageId: number;
+  messageCreatedAt: Date;
+  audioCreatedAt: Date;
+  contentPreview: string;
+};
 export type StoryRunStart = {
   book: AshBook;
   chapters: AshStoryChapter[];
@@ -70,6 +76,7 @@ export interface IStorage {
   getLastWickedPrivateMessage(): Promise<AshMessage | null>;
   purgeMessagesKeepLast(keep: number): Promise<number>;
   getMessageById(id: number): Promise<AshMessage | null>;
+  listChatAudioArchive(): Promise<ChatAudioArchiveItem[]>;
   listModelCallLogs(limit?: number): Promise<Array<AshModelCallLog & { correlationId?: string; injectedMemories?: string }>>;
   recordModelCallLog(log: InsertAshModelCallLog & { correlationId?: string; injectedMemories?: string }): Promise<void>;
   saveMessageTtsAudio(id: number, audioBytes: Buffer): Promise<void>;
@@ -909,6 +916,19 @@ export class DbStorage implements IStorage {
       .where(eq(ashMessageAudio.messageId, id))
       .limit(1);
     return rows[0]?.audioBytes ?? null;
+  }
+
+  async listChatAudioArchive(): Promise<ChatAudioArchiveItem[]> {
+    return db.select({
+      messageId: ashMessages.id,
+      messageCreatedAt: ashMessages.createdAt,
+      audioCreatedAt: ashMessageAudio.createdAt,
+      contentPreview: sql<string>`left(${ashMessages.content}, 280)`,
+    })
+      .from(ashMessageAudio)
+      .innerJoin(ashMessages, eq(ashMessageAudio.messageId, ashMessages.id))
+      .where(and(eq(ashMessages.role, "ash"), eq(ashMessages.source, "private_message")))
+      .orderBy(asc(ashMessages.createdAt), asc(ashMessages.id));
   }
 
   async listModelCallLogs(limit = 200): Promise<Array<AshModelCallLog & { correlationId?: string; injectedMemories?: string }>> {

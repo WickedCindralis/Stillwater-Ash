@@ -636,6 +636,10 @@ router.get("/messages", requireAuth, async (req, res): Promise<void> => {
   res.json(messages.map(lightweightMessage));
 });
 
+router.get("/chat-audio", requireAuth, async (_req, res): Promise<void> => {
+  res.json(await storage.listChatAudioArchive());
+});
+
 router.get("/messages/:id/image", requireAuth, async (req, res): Promise<void> => {
   const id = Number(req.params.id);
   const msg = Number.isInteger(id) ? await storage.getMessageById(id) : null;

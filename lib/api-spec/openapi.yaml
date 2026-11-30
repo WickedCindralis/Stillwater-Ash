@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: chat
+    description: Private chat archive operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,21 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /chat-audio:
+    get:
+      operationId: listChatAudio
+      tags: [chat]
+      summary: List saved chat audio
+      description: Lists Ash chat messages with database-saved audio in chronological order.
+      responses:
+        "200":
+          description: Chronological audio archive
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatAudioArchiveItem"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +50,22 @@ components:
           type: string
       required:
         - status
+    ChatAudioArchiveItem:
+      type: object
+      properties:
+        messageId:
+          type: integer
+        messageCreatedAt:
+          type: string
+          format: date-time
+        audioCreatedAt:
+          type: string
+          format: date-time
+        contentPreview:
+          type: string
+      required:
+        - messageId
+        - messageCreatedAt
+        - audioCreatedAt
+        - contentPreview
 

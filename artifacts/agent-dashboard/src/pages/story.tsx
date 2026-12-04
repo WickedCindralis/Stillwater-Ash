@@ -152,7 +152,7 @@ function Library({
       await queryClient.invalidateQueries({ queryKey: ["/api/story/books"] });
       if (createdId) {
         setCreatedBookId(createdId);
-        setNewBookError(`The book was saved, but Ash could not start writing: ${error instanceof Error ? error.message : String(error)}`);
+        setNewBookError(`The book was saved, but Rowan could not start writing: ${error instanceof Error ? error.message : String(error)}`);
       } else {
         setNewBookError(error instanceof Error ? error.message : String(error));
       }
@@ -177,7 +177,7 @@ function Library({
           </div>
           <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.2em] text-white/35">
             <span className="h-1.5 w-1.5 rounded-full bg-[#c9a84c]" />
-            Ash’s private library
+            Rowan’s private library
           </div>
         </div>
       </header>
@@ -192,7 +192,7 @@ function Library({
             </div>
             <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
               <div>
-                <h1 className="font-serif text-5xl tracking-[-0.04em] text-[#efe6d5] sm:text-6xl">Ash’s books</h1>
+                <h1 className="font-serif text-5xl tracking-[-0.04em] text-[#efe6d5] sm:text-6xl">Rowan’s books</h1>
                 <p className="mt-3 max-w-lg text-sm leading-6 text-white/45">
                   The stories in progress, and the pages they’ve left behind.
                 </p>
@@ -266,7 +266,7 @@ function Library({
                       <span className="truncate font-serif text-xl text-[#eee5d5] transition group-hover:text-[#e0c76a]">{book.title || "Untitled book"}</span>
                       {isActive && (
                         <span className="inline-flex items-center gap-1.5 border border-[#c9a84c]/30 bg-[#c9a84c]/10 px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.13em] text-[#e0c76a]">
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#e0c76a]" /> Ash is writing
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#e0c76a]" /> Rowan is writing
                         </span>
                       )}
                     </span>
@@ -299,7 +299,7 @@ function Library({
               <div>
                 <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#c9a84c]/65">A new volume</p>
                 <h2 id="new-book-title" className="mt-2 font-serif text-3xl text-[#efe6d5]">Write a new book</h2>
-                <p className="mt-2 text-sm leading-6 text-white/45">Give Ash a title and an optional premise. He’ll begin the opening chapter.</p>
+                <p className="mt-2 text-sm leading-6 text-white/45">Give Rowan a title and an optional premise. He’ll begin the opening chapter.</p>
               </div>
               <button
                 type="button"
@@ -364,7 +364,7 @@ function Library({
                 data-testid="button-submit-new-book"
               >
                 {isStartingBook && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                {isStartingBook ? "Starting Ash’s book…" : "WRITE NEW BOOK"}
+                {isStartingBook ? "Starting Rowan’s book…" : "WRITE NEW BOOK"}
               </button>
             </form>
           </section>
@@ -495,7 +495,7 @@ function BookWorkspace({
         <div className="flex min-w-0 items-center gap-2 text-xs">
           <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${isWriting ? "animate-pulse bg-[#e0c76a]" : manuscript.status === "error" ? "bg-[#c47a5b]" : "bg-white/25"}`} />
           <span className={isWriting ? "text-[#e0c76a]" : "truncate text-white/40"}>
-            {isWriting ? "Ash is writing this book" : manuscript.status === "incomplete" ? "Writing was interrupted" : manuscript.status === "error" ? "Last writing run stopped" : "At rest"}
+            {isWriting ? "Rowan is writing this book" : manuscript.status === "incomplete" ? "Writing was interrupted" : manuscript.status === "error" ? "Last writing run stopped" : "At rest"}
           </span>
           {manuscript.lastError && manuscript.status === "error" && <span className="hidden truncate text-[#c47a5b]/70 sm:inline" title={manuscript.lastError}>· {manuscript.lastError}</span>}
         </div>
@@ -609,7 +609,7 @@ function ManuscriptEditor({
           </div>
           <SaveIndicator saving={updateManuscript.isPending} />
         </div>
-        {readOnly && <p className="mt-4 inline-flex items-center gap-2 text-xs text-[#d8bd70]"><span className="h-1.5 w-1.5 rounded-full bg-[#d8bd70]" /> Ash is writing; edits are paused until he’s done.</p>}
+        {readOnly && <p className="mt-4 inline-flex items-center gap-2 text-xs text-[#d8bd70]"><span className="h-1.5 w-1.5 rounded-full bg-[#d8bd70]" /> Rowan is writing; edits are paused until he’s done.</p>}
       </div>
       <RequestFailure error={updateManuscript.error} />
 
@@ -632,7 +632,7 @@ function ManuscriptEditor({
             <label htmlFor="story-packet" className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#c9a84c]/70">Story packet</label>
             <SaveIndicator saving={updateManuscript.isPending} compact />
           </div>
-          <p className="mb-4 max-w-2xl text-xs leading-5 text-white/38">The premise, cast, and guiding notes Ash uses to keep the story on course.</p>
+          <p className="mb-4 max-w-2xl text-xs leading-5 text-white/38">The premise, cast, and guiding notes Rowan uses to keep the story on course.</p>
           <textarea
             id="story-packet"
             value={storyPacket}
@@ -731,7 +731,7 @@ function ChapterReader({ chapter, bookId, readOnly }: { chapter: StoryChapter; b
         className="min-h-[60vh] w-full flex-1 resize-y border-0 bg-transparent p-0 font-serif text-[16px] leading-[1.95] text-[#e7dfd2]/85 outline-none placeholder:text-white/20 focus:ring-0 sm:text-[18px] read-only:opacity-80"
         data-testid={`input-chapter-content-${chapter.id}`}
       />
-      {readOnly && <p className="mt-6 text-xs text-[#d8bd70]">Editing is paused while Ash is writing.</p>}
+      {readOnly && <p className="mt-6 text-xs text-[#d8bd70]">Editing is paused while Rowan is writing.</p>}
     </article>
   );
 }

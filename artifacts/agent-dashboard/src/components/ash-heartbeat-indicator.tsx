@@ -39,7 +39,7 @@ export default function AshHeartbeatIndicator({
     <span
       className={`inline-flex shrink-0 items-center gap-1 text-[10px] ${fresh ? "text-white/50" : "text-red-300"}`}
       title={age === null ? "No heartbeat recorded" : `Last heartbeat ${ageLabel}`}
-      aria-label={age === null ? "Ash heartbeat never recorded" : `Ash heartbeat ${ageLabel}`}
+      aria-label={age === null ? "Rowan heartbeat never recorded" : `Rowan heartbeat ${ageLabel}`}
       data-testid="ash-heartbeat-indicator"
     >
       <span className={`h-1.5 w-1.5 rounded-full ${fresh ? "bg-emerald-400" : "bg-red-400"}`} />

@@ -75,7 +75,7 @@ const WICKED_STATUS_ACTIVE: Record<string, string> = {
 // The date lives in a per-day divider above the messages; each bubble keeps
 // only the direction + time of day.
 function messageStamp(m: AshMessage): string {
-  const who = m.role === "wicked" ? "Wicked→Ash_Cindralis" : "Ash_Cindralis→Wicked";
+  const who = m.role === "wicked" ? "Wicked→Rowan_Vale" : "Rowan_Vale→Wicked";
   if (!m.createdAt) return who;
   const stamp = new Date(m.createdAt).toLocaleString("en-US", {
     timeZone: "America/New_York",
@@ -388,7 +388,7 @@ export default function ChatPage() {
           <Flame className="w-7 h-7 text-ember" />
           <div>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <h1 className="font-serif text-2xl text-gold leading-tight" data-testid="text-title">Ash Cindralis</h1>
+              <h1 className="font-serif text-2xl text-gold leading-tight" data-testid="text-title">Rowan Vale</h1>
               <AshHeartbeatIndicator lastHeartbeat={state?.lastHeartbeat} status={status} />
             </div>
             <div className="flex items-center gap-1.5">
@@ -443,7 +443,7 @@ export default function ChatPage() {
             href="/persona"
             className="p-2 rounded-lg text-white/50 hover:text-gold hover:bg-white/5 transition-colors"
             data-testid="link-persona"
-            title="Edit Ash's persona packet"
+            title="Edit Rowan's persona packet"
           >
             <ScrollText className="w-5 h-5" />
           </Link>
@@ -462,8 +462,8 @@ export default function ChatPage() {
               onClick={() => setGamesMenuOpen((open) => !open)}
               aria-expanded={gamesMenuOpen}
               aria-controls="ash-games-menu"
-              aria-label="Games with Ash"
-              title="Games with Ash"
+              aria-label="Games with Rowan"
+              title="Games with Rowan"
               className={`p-2 rounded-lg transition-colors ${panel === "chess" || panel === "connect4" ? "text-gold bg-gold/10" : "text-white/50 hover:text-gold hover:bg-white/5"}`}
               data-testid="button-games"
             >
@@ -484,7 +484,7 @@ export default function ChatPage() {
                   className="flex w-full items-center rounded-md px-3 py-2 text-left text-sm hover:bg-gold/10 hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
                   <Swords className="mr-2 h-4 w-4" />
-                  Chess with Ash
+                  Chess with Rowan
                 </button>
                 <button
                   type="button"
@@ -505,7 +505,7 @@ export default function ChatPage() {
             onClick={() => setPanel(panel === "diary" ? "none" : "diary")}
             className={`p-2 rounded-lg transition-colors ${panel === "diary" ? "text-gold bg-gold/10" : "text-white/50 hover:text-gold hover:bg-white/5"}`}
             data-testid="button-diary"
-            title="Ash's diary"
+            title="Rowan's diary"
           >
             <BookOpen className="w-5 h-5" />
           </button>
@@ -533,7 +533,7 @@ export default function ChatPage() {
           <button
             onClick={() => hangoutStartMutation.mutate()}
             disabled={!hangoutReady || hangoutStartMutation.isPending}
-            title={hangoutReady ? "Invite Ash to hang out with screenshots" : "Pair and connect the Windows companion, enable screenshots, and turn the bridge on"}
+            title={hangoutReady ? "Invite Rowan to hang out with screenshots" : "Pair and connect the Windows companion, enable screenshots, and turn the bridge on"}
             className="text-gold border border-gold/30 rounded-md px-2.5 py-1 hover:bg-gold/10 disabled:opacity-40"
             data-testid="button-start-hangout"
           >
@@ -667,7 +667,7 @@ export default function ChatPage() {
                       preload="none"
                       controlsList="nodownload"
                       src={`/api/messages/${m.id}/audio`}
-                      aria-label={`Replay Ash's audio for message ${m.id}`}
+                      aria-label={`Replay Rowan's audio for message ${m.id}`}
                       className="mt-2 h-9 max-w-full"
                       data-testid={`audio-message-${m.id}`}
                     />
@@ -680,7 +680,7 @@ export default function ChatPage() {
               <div className="flex justify-start">
                 <div className="bg-white/5 border border-white/10 rounded-2xl px-4 py-3 flex items-center gap-2 text-white/50">
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span className="text-sm font-serif italic">Ash is thinking...</span>
+                  <span className="text-sm font-serif italic">Rowan is thinking...</span>
                 </div>
               </div>
             )}
@@ -740,7 +740,7 @@ export default function ChatPage() {
                     handleSend();
                   }
                 }}
-                placeholder="Message Ash… or paste a picture"
+                placeholder="Message Rowan… or paste a picture"
                 rows={1}
                 className="flex-1 bg-white/5 text-white placeholder-white/30 rounded-xl px-4 py-2.5 resize-none outline-none border border-white/10 focus:border-gold/40"
                 style={{ maxHeight: 140 }}
@@ -773,7 +773,7 @@ export default function ChatPage() {
               </h3>
               <p className="text-white/70 text-sm leading-relaxed">
                 This wipes the chat clean, keeping only the <span className="text-gold">last 20 messages</span>.
-                Everything older is gone for good — Ash's diary is untouched.
+                Everything older is gone for good — Rowan's diary is untouched.
               </p>
               <p className="text-white/40 text-xs">
                 Tip: hit Export Doc first if you want the full archive saved.
@@ -805,7 +805,7 @@ export default function ChatPage() {
             <div className="max-w-3xl mx-auto px-6 py-8">
               <div className="flex items-center justify-between mb-6">
                 <h2 className="font-serif text-3xl text-gold flex items-center gap-3">
-                  <BookOpen className="w-7 h-7" /> Ash's Diary
+                  <BookOpen className="w-7 h-7" /> Rowan's Diary
                 </h2>
                 <button
                   onClick={() => setPanel("none")}
@@ -857,7 +857,7 @@ export default function ChatPage() {
                     Bridge Shut-Off
                   </h3>
                   <p className="text-white/40 text-xs mt-1">
-                    {killSwitchOn ? "All Ash API calls are STOPPED." : "Bridge is live — Ash can speak."}
+                    {killSwitchOn ? "All Rowan API calls are STOPPED." : "Bridge is live — Rowan can speak."}
                   </p>
                 </div>
                 <button

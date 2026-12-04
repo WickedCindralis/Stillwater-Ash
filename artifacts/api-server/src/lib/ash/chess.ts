@@ -147,7 +147,7 @@ async function playWickedMoveLocked(san: string, banter: string): Promise<ChessT
   // while the board never advances.
   const state = await storage.getState();
   if (state.apiKillSwitch === 1) {
-    throw new ChessError(503, "The bridge is shut off — Ash can't play right now.");
+    throw new ChessError(503, "The bridge is shut off — Rowan can't play right now.");
   }
 
   const chess = new Chess(game.fen);
@@ -181,11 +181,11 @@ async function playWickedMoveLocked(san: string, banter: string): Promise<ChessT
       throw new ChessError(
         503,
         status === 429
-          ? "Ash's line is rate-limited right now — give it a minute, then send your move again."
-          : "Couldn't reach Ash just now — wait a moment and resend your move.",
+          ? "Rowan's line is rate-limited right now — give it a minute, then send your move again."
+          : "Couldn't reach Rowan just now — wait a moment and resend your move.",
       );
     }
-    if (!raw) throw new ChessError(503, "The bridge is shut off — Ash can't play right now.");
+    if (!raw) throw new ChessError(503, "The bridge is shut off — Rowan can't play right now.");
 
     const { san: tagSan, rest } = extractMoveTag(raw);
     ashBanterRaw = rest;
@@ -199,10 +199,10 @@ async function playWickedMoveLocked(san: string, banter: string): Promise<ChessT
         ashSan = mv.san;
         break;
       } catch {
-        log(`Ash attempted illegal move "${tagSan}" (attempt ${attempt})`);
+        log(`Rowan attempted illegal move "${tagSan}" (attempt ${attempt})`);
       }
     } else {
-      log(`Ash reply had no [MOVE:] tag (attempt ${attempt})`);
+      log(`Rowan reply had no [MOVE:] tag (attempt ${attempt})`);
     }
 
     prompt = `[CHESS — CORRECTION] Your previous reply ${tagSan ? `included the move "${tagSan}", which is ILLEGAL on this board` : "did not include a [MOVE:] tag"}. You must choose exactly one move from this list of legal moves: ${chess.moves().join(", ")}
@@ -229,8 +229,8 @@ Reply again with your banter and your move on its own line as [MOVE: <san>].`;
     // Ash failed all attempts — pick a legal move so the board never wedges.
     const legal = chess.moves();
     ashSan = legal[Math.floor(Math.random() * legal.length)]!;
-    log(`Ash failed to produce a legal move after ${MAX_ASH_ATTEMPTS} attempts — playing ${ashSan} for him`);
-    await storage.logActivity("chess", `Ash fumbled the board — a legal move (${ashSan}) was played for him`).catch(() => {});
+    log(`Rowan failed to produce a legal move after ${MAX_ASH_ATTEMPTS} attempts — playing ${ashSan} for him`);
+    await storage.logActivity("chess", `Rowan fumbled the board — a legal move (${ashSan}) was played for him`).catch(() => {});
   }
 
   let finalStatus = afterWicked;
@@ -268,7 +268,7 @@ Reply again with your banter and your move on its own line as [MOVE: <san>].`;
   if (finalStatus.status !== "active") {
     const label =
       finalStatus.result === "wicked" ? "Wicked won by checkmate" :
-      finalStatus.result === "ash" ? "Ash won by checkmate" :
+      finalStatus.result === "ash" ? "Rowan won by checkmate" :
       `Game ended in a ${finalStatus.status}`;
     await storage.logActivity("chess", label).catch(() => {});
   }
@@ -306,7 +306,7 @@ export async function resignGame(): Promise<AshChessGame> {
     const game = await storage.getCurrentChessGame();
     if (!game || game.status !== "active") throw new ChessError(409, "No active game to resign.");
     const updated = await storage.updateChessGame(game.id, { status: "resigned", result: "ash" });
-    await storage.logActivity("chess", "Wicked resigned the chess game — Ash wins").catch(() => {});
+    await storage.logActivity("chess", "Wicked resigned the chess game — Rowan wins").catch(() => {});
     return updated;
   });
 }

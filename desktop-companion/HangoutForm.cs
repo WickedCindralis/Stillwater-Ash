@@ -238,7 +238,7 @@ internal sealed class HangoutForm : Form
             Size = new Size(146, 44),
             BackColor = Color.Transparent,
         };
-        nameLabel.Text = "Ash";
+        nameLabel.Text = "Rowan";
         nameLabel.Location = new Point(0, 0);
         nameLabel.Size = new Size(132, 23);
         nameLabel.ForeColor = Color.White;
@@ -1353,7 +1353,7 @@ internal sealed class HangoutForm : Form
             statusLabel.Text = status switch
             {
                 "Hangout Active" => "Hangout active",
-                "Hangout Inviting" => "Waiting for Ash",
+                "Hangout Inviting" => "Waiting for Rowan",
                 "Hangout Idle" => "Hangout idle",
                 "Hangout Unavailable" => "Connecting…",
                 _ => status,

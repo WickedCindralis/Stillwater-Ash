@@ -149,7 +149,7 @@ export async function sendKingsFingers(command: KingsFingersCommand): Promise<vo
     await tx.execute(sql`SELECT pg_advisory_xact_lock(${DEVICE_LOCK})`);
     const [state] = await tx.select({ killSwitch: ashState.apiKillSwitch }).from(ashState)
       .where(eq(ashState.id, OWNER_ROW)).limit(1).for("update");
-    if (!state || state.killSwitch === 1) throw new Error("Ash's API bridge is off");
+    if (!state || state.killSwitch === 1) throw new Error("Rowan's API bridge is off");
     const [pair] = await tx.select({ uid: ashLovense.uid, toyId: ashLovense.toyId }).from(ashLovense)
       .where(eq(ashLovense.id, OWNER_ROW)).limit(1);
     if (!pair?.uid || !pair.toyId) throw new Error("No Lovense device is paired with Stillwater");

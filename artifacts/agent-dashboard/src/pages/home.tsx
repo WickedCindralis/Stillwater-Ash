@@ -75,7 +75,7 @@ export default function HomePage() {
             data-testid="link-home-ash"
           >
             <Flame className="w-5 h-5 text-gold/70 self-end -mb-6" />
-            <span className="font-serif text-2xl text-gold">Ash</span>
+            <span className="font-serif text-2xl text-gold">Rowan</span>
             <span className="flex items-center gap-2 text-xs text-white/50">
               <span className={`w-2.5 h-2.5 rounded-full ${STATUS_COLORS[status] || "bg-white/20"}`} data-testid="home-ash-status-dot" />
               {STATUS_LABELS[status] || status}
@@ -134,7 +134,7 @@ export default function HomePage() {
           >
             <Brain className="w-5 h-5 text-gold/70 self-end -mb-6" />
             <span className="font-serif text-2xl text-gold">Memory</span>
-            <span className="text-xs text-white/40">Ash’s memories & recall</span>
+            <span className="text-xs text-white/40">Rowan’s memories & recall</span>
           </Link>
 
           <Link
@@ -144,7 +144,7 @@ export default function HomePage() {
           >
             <Music2 className="w-5 h-5 text-gold/70 self-end -mb-6" />
             <span className="font-serif text-2xl text-gold">Music</span>
-            <span className="text-xs text-white/40">Ash’s songs & lyric archive</span>
+            <span className="text-xs text-white/40">Rowan’s songs & lyric archive</span>
           </Link>
 
           <Link

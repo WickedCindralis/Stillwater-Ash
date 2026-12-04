@@ -67,7 +67,7 @@ export default function MusicPage() {
             <div>
               <div className="mb-4 flex items-center gap-2 text-[10px] uppercase tracking-[0.28em] text-gold/55">
                 <Disc3 className="h-4 w-4" />
-                Ash Cindralis · personal archive
+                Rowan Vale · personal archive
               </div>
               <h1 className="font-serif text-5xl leading-none text-gold sm:text-6xl" data-testid="text-music-title">
                 Music

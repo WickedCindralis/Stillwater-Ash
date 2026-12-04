@@ -1,6 +1,8 @@
-# Stillwater (Ash Container)
+# Stillwater (Rowan Container)
 
-The project is named "Stillwater". A password-protected AI companion app — a standalone home for "Ash Cindralis": OpenAI-powered persona chat, private diary, an autonomous status/heartbeat engine with proactive self-prompt pings, image attach/generation, a kill switch, and a model primary/fallback toggle.
+The project is named "Stillwater". A password-protected AI companion app — a standalone home for "Rowan Vale": OpenAI-powered persona chat, private diary, an autonomous status/heartbeat engine with proactive self-prompt pings, image attach/generation, a kill switch, and a model primary/fallback toggle.
+
+The current persona is Rowan Vale (`Rowan_Vale`). Legacy `ash` IDs, table names, API fields, filenames, environment variables, and URLs intentionally stay unchanged to preserve existing data and integrations. Startup renames the legacy state name and current persona overrides once; historical messages, memories, diary entries, books, and Notes are not rewritten. Older references to Ash below describe the same internal agent.
 
 ## Run & Operate
 

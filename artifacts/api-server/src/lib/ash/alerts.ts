@@ -226,7 +226,7 @@ function evaluateTokenWindow(): void {
   while (tokenSamples.length && tokenSamples[0]!.at < now - 60 * 60_000) tokenSamples.shift();
   const total = tokenSamples.reduce((sum, item) => sum + item.tokens, 0);
   if (total > TOKEN_SPIKE_PER_HOUR) {
-    void raiseAshAlert("token_spike", "warning", "Ash's token use is unusually high this hour.",
+    void raiseAshAlert("token_spike", "warning", "Rowan's token use is unusually high this hour.",
       `Rolling-hour total: ${total.toLocaleString()} tokens; threshold: ${TOKEN_SPIKE_PER_HOUR.toLocaleString()}.`);
   } else {
     void resolveAshAlert("token_spike");
@@ -253,7 +253,7 @@ export async function recordAshModelState(
     await raiseAshAlert(
       "model_fallback",
       "warning",
-      "Ash is using the fallback model.",
+      "Rowan is using the fallback model.",
       `Primary: ${primaryName}; fallback: ${fallbackName}.`,
     );
   } else {
@@ -262,7 +262,7 @@ export async function recordAshModelState(
       await raiseAshAlert(
         "model_primary_restored",
         "info",
-        "Ash has returned to the primary model.",
+        "Rowan has returned to the primary model.",
         `Primary: ${primaryName}; fallback: ${fallbackName}.`,
       );
       await resolveAshAlert("model_primary_restored");

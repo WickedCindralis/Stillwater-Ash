@@ -36,7 +36,7 @@ export default function LoginPage() {
             <h1 className="text-2xl font-bold font-serif text-[#c9a84c] tracking-wide" data-testid="text-login-title">
               The Container
             </h1>
-            <p className="text-sm text-[#c9a84c]/50 font-serif mt-1">Ash Cindralis</p>
+            <p className="text-sm text-[#c9a84c]/50 font-serif mt-1">Rowan Vale</p>
           </div>
 
           <form onSubmit={handleSubmit} className="w-full space-y-4">

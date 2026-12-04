@@ -451,7 +451,7 @@ internal sealed class CompanionForm : Form
         if (string.IsNullOrWhiteSpace(token))
         {
             settings = default!;
-            error = "Paste the one-time pairing token from Ash → Settings.";
+            error = "Paste the one-time pairing token from Rowan → Settings.";
             return false;
         }
 

@@ -23,7 +23,7 @@ const bytea = customType<{ data: Buffer; driverData: Buffer }>({
 // container can safely share a database without colliding with other apps.
 export const ashState = pgTable("ash_state", {
   id: text("id").primaryKey(), // always "ash"
-  name: text("name").notNull().default("Ash_Cindralis"),
+  name: text("name").notNull().default("Rowan_Vale"),
   status: text("status").notNull().default("online"),
   lastHeartbeat: timestamp("last_heartbeat"),
   tokensUsed: integer("tokens_used").notNull().default(0),
@@ -510,7 +510,7 @@ export const updatePersonaSchema = z.object({
   coreAnchors: z.string().max(PERSONA_SECTION_MAX).optional(),
   ashNotes: z.string().refine(
     (value) => countWhitespaceWords(value) <= ASH_NOTES_MAX_WORDS,
-    `Ash's Notes cannot exceed ${ASH_NOTES_MAX_WORDS} words.`,
+    `Rowan's Notes cannot exceed ${ASH_NOTES_MAX_WORDS} words.`,
   ).optional(),
   storyPacket: z.string().max(48000).optional(),
 });

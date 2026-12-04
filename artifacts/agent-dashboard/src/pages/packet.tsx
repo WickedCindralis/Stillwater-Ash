@@ -61,7 +61,7 @@ export default function PacketPage() {
             </Link>
             <FileText className="h-5 w-5 text-gold" />
             <div>
-              <h1 className="font-serif text-xl text-gold">Ash API Packet</h1>
+              <h1 className="font-serif text-xl text-gold">Rowan API Packet</h1>
               <p className="text-[11px] uppercase tracking-[0.18em] text-white/35">
                 Exact assembly order · message history omitted
               </p>
@@ -101,7 +101,7 @@ export default function PacketPage() {
                   <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.25em] text-[#78694f]">
                     STILLWATER / INTERNAL DOCUMENT
                   </p>
-                  <h2 className="font-serif text-3xl text-[#2e251b] sm:text-4xl">Ash Cindralis</h2>
+                  <h2 className="font-serif text-3xl text-[#2e251b] sm:text-4xl">Rowan Vale</h2>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-[#665946]">
                     The exact ordered message packet assembled immediately before an API call.
                     This view uses the live persona and operational state, with conversation history intentionally left out.
@@ -204,7 +204,7 @@ export default function PacketPage() {
 
             <footer className="border-t border-[#8f8068]/35 px-6 py-5 text-xs leading-relaxed text-[#756650] sm:px-12">
                This document is generated from the same packet assembly and request-parameter path used by
-               Ash's private-message API calls. Conversation history, images, and Discord context are
+               Rowan's private-message API calls. Conversation history, images, and Discord context are
                intentionally absent; live status and active game state are included when present. Refreshing
                rebuilds it from the current database-backed persona and state.
             </footer>

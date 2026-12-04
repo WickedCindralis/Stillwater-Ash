@@ -41,7 +41,7 @@ export default function ChatAudioPage() {
                 Chat Audio
               </h1>
               <p className="mt-4 max-w-xl text-sm leading-6 text-white/55">
-                Ash’s audio saved with private chat messages, in chronological order.
+                Rowan’s audio saved with private chat messages, in chronological order.
               </p>
             </div>
             <button
@@ -125,7 +125,7 @@ export default function ChatAudioPage() {
         ) : (
           <section className="mt-7 rounded-2xl border border-gold/10 bg-[#100d09] px-5 py-12 text-center" data-testid="state-db-audio-empty">
             <p className="font-serif text-2xl text-gold">No saved chat audio yet.</p>
-            <p className="mt-2 text-sm text-white/45">Audio will appear here after it has been saved to an Ash chat message.</p>
+            <p className="mt-2 text-sm text-white/45">Audio will appear here after it has been saved to a Rowan chat message.</p>
           </section>
         )}
       </div>

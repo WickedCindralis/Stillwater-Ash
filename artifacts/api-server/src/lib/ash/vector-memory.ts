@@ -22,9 +22,9 @@ async function verifyMemoryConnection(): Promise<void> {
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (/WRONG DATABASE|WRONG HOUSE/i.test(message)) {
-      await raiseAshAlert("memory_wrong_database", "critical", "Ash's memory is connected to the wrong database.", message);
+      await raiseAshAlert("memory_wrong_database", "critical", "Rowan's memory is connected to the wrong database.", message);
     } else {
-      await raiseAshAlert("memory_connection_failure", "warning", "Ash's memory database could not be reached.", message);
+      await raiseAshAlert("memory_connection_failure", "warning", "Rowan's memory database could not be reached.", message);
     }
     throw error;
   }
@@ -45,7 +45,7 @@ export async function recordAshMemoryMessage(
     await resolveAshAlert("memory_capture_failure");
   } catch (error) {
     logger.warn({ err: error, source }, "Vector Memory message recording failed");
-    void raiseAshAlert("memory_capture_failure", "warning", "Ash's memory could not save a conversation message.", String(error));
+    void raiseAshAlert("memory_capture_failure", "warning", "Rowan's memory could not save a conversation message.", String(error));
   }
 }
 
@@ -58,7 +58,7 @@ export async function getAshMemoryRecall(context: string): Promise<string> {
     return result;
   } catch (error) {
     logger.warn({ err: error }, "Vector Memory recall failed");
-    void raiseAshAlert("memory_recall_failure", "warning", "Ash couldn't retrieve relevant memories.", String(error));
+    void raiseAshAlert("memory_recall_failure", "warning", "Rowan couldn't retrieve relevant memories.", String(error));
     return "";
   }
 }

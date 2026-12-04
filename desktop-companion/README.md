@@ -2,7 +2,7 @@
 
 ## Recommended: Windows app
 
-In Stillwater, open **Ash → Settings**, click **Download Windows app**, and
+In Stillwater, open **Rowan → Settings**, click **Download Windows app**, and
 open the downloaded `Stillwater.Companion.exe`. Enter the Stillwater URL and
 the one-time token from **Pair Windows companion**, click **Save details**, and
 then click **Start**. You do not need PowerShell or a command prompt.
@@ -17,7 +17,7 @@ only when Stillwater has an eligible proactive ping waiting.
 
 ## One-time setup
 
-1. In Stillwater, open Ash → Settings and select **Pair Windows companion**.
+1. In Stillwater, open Rowan → Settings and select **Pair Windows companion**.
 2. Copy the one-time token shown in the dashboard.
 3. Open PowerShell on the Windows machine connected to the monitors.
 4. Run:
@@ -45,5 +45,5 @@ share it with anyone.
   left/right or above/below are included in one combined image.
 - Stillwater validates the image, waits only briefly for each request, and does
   not save the screenshot to chat history or the local database.
-- If the companion is stopped, disconnected, or the toggle is OFF, Ash receives
+- If the companion is stopped, disconnected, or the toggle is OFF, Rowan receives
   no stale or fabricated desktop image.

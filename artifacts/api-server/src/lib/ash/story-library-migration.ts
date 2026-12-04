@@ -5,7 +5,7 @@ import { ashBooks, ashState, ashStory, ashStoryChapters, db } from "@workspace/d
  * Copies the legacy manuscript metadata into the first book without changing
  * any legacy row. Its existing chapter/run ids already use story_id = "ash".
  */
-export async function migrateLegacyStoryToBook(title = "Thoughts of Ash"): Promise<boolean> {
+export async function migrateLegacyStoryToBook(title = "Thoughts of Rowan"): Promise<boolean> {
   const cleanTitle = title.trim();
   if (!cleanTitle) throw new Error("The first book title is required");
 

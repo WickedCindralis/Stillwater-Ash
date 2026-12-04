@@ -43,6 +43,7 @@ import {
 import { saveImageDataUrl } from "../image-storage";
 import { randomUUID } from "node:crypto";
 import { normalizeBookTitle } from "./book-command";
+import { AGENT_NAME } from "./persona";
 import { eq, ne, desc, asc, inArray, and, like, lt, gt, gte, lte, isNull, notInArray, or, sql, count } from "drizzle-orm";
 import {
   DISCORD_OWNER_DM_GUILD_ID,
@@ -391,7 +392,7 @@ export class DbStorage implements IStorage {
       await tx.insert(ashHangoutScreenshots).values({
         activityId, messageId: message!.id, sessionId, companionTokenHash: session.companionTokenHash, correlationId,
       });
-      await tx.insert(ashActivity).values({ kind: "screenshot", message: "Screenshot saved with Ash's reply" });
+      await tx.insert(ashActivity).values({ kind: "screenshot", message: "Screenshot saved with Rowan's reply" });
       return { message: message!, companionTokenHash: session.companionTokenHash };
     });
   }
@@ -772,7 +773,7 @@ export class DbStorage implements IStorage {
     if (rows.length === 0) {
       const inserted = await db
         .insert(ashState)
-        .values({ id: ASH_ID })
+        .values({ id: ASH_ID, name: AGENT_NAME })
         .returning();
       return inserted[0]!;
     }
@@ -900,7 +901,7 @@ export class DbStorage implements IStorage {
   async saveMessageTtsAudio(id: number, audioBytes: Buffer): Promise<void> {
     const message = await this.getMessageById(id);
     if (!message || message.role !== "ash" || message.source !== "private_message") {
-      throw new Error("TTS audio can only be saved for an Ash chat message");
+      throw new Error("TTS audio can only be saved for a Rowan chat message");
     }
     await db.insert(ashMessageAudio)
       .values({ messageId: id, audioBytes })

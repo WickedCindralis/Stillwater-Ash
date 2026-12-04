@@ -339,7 +339,7 @@ class DiscordHerald {
     };
     const nameOf = (entry: Message): string =>
       entry.author.id === client.user.id
-        ? "Ash"
+        ? "Rowan"
         : entry.member?.displayName || entry.author.globalName || entry.author.username;
     const ancestorsOf = (entry: Message) => resolveDiscordReplyChain(
       entry,
@@ -409,7 +409,7 @@ class DiscordHerald {
             : "context";
         const rawContent = message.content.trim()
           || (message.attachments.size ? "(attachment)"
-            : called ? "(called Ash without additional text)" : "(message without text)");
+            : called ? "(called Rowan without additional text)" : "(message without text)");
         const deliveryLeaseId = kind === "owner_call" ? randomUUID() : "";
         const deliveryLeaseExpiresAt = kind === "owner_call"
           ? new Date(Date.now() + 10 * 60_000)
@@ -579,14 +579,14 @@ class DiscordHerald {
             imageUrl: "",
             source: "discord_owner",
           }).catch((error) => {
-            logger.warn({ err: error, discordMessageId: message.discordMessageId }, "[discord-herald] Failed to record Ash owner DM history");
+            logger.warn({ err: error, discordMessageId: message.discordMessageId }, "[discord-herald] Failed to record Rowan owner DM history");
           });
         }
         await storage.logActivity(
           "discord",
           message.guildId === DISCORD_OWNER_DM_GUILD_ID
-            ? "Ash replied to owner Discord DM"
-            : `Ash replied in #${message.channelName} to ${message.authorName}`,
+            ? "Rowan replied to owner Discord DM"
+            : `Rowan replied in #${message.channelName} to ${message.authorName}`,
         ).catch(() => {});
         return true;
       });

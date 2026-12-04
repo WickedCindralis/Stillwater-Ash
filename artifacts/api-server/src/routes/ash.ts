@@ -120,7 +120,7 @@ function packetDocumentAccessDenied(): string {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow">
-    <title>Ash Packet — Sign in required</title>
+    <title>Rowan Packet — Sign in required</title>
     <style>
       :root { color-scheme: dark; font-family: Inter, system-ui, sans-serif; background: #080706; color: #e8dfcd; }
       body { min-height: 100vh; display: grid; place-items: center; margin: 0; }
@@ -132,7 +132,7 @@ function packetDocumentAccessDenied(): string {
   </head>
   <body>
     <main>
-      <h1>Ash API Packet</h1>
+      <h1>Rowan API Packet</h1>
       <p>This private document requires an authenticated Stillwater session.</p>
       <a href="/login">Sign in to open the document</a>
     </main>
@@ -171,8 +171,8 @@ function packetDocumentHtml(preview: AshPacketPreview): string {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex,nofollow">
-    <meta name="description" content="Private, live inspection document for Ash's complete API packet.">
-    <title>Ash API Packet — Stillwater</title>
+    <meta name="description" content="Private, live inspection document for Rowan's complete API packet.">
+    <title>Rowan API Packet — Stillwater</title>
     <style>
       :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #080706; color: #211b16; }
       * { box-sizing: border-box; }
@@ -207,7 +207,7 @@ function packetDocumentHtml(preview: AshPacketPreview): string {
       <header class="masthead">
         <div class="stamp"><strong>${preview.request.messages.length} packet entries</strong>History: omitted<br>${packetDocumentEscape(preview.generatedAt)}</div>
         <div class="eyebrow">Stillwater / Internal Document</div>
-        <h1>Ash Cindralis</h1>
+        <h1>Rowan Vale</h1>
         <p class="intro">The complete live request packet assembled immediately before a private-message API call. This document uses the database-backed persona and operational state, with conversation history intentionally omitted.</p>
       </header>
       <main class="content">
@@ -222,7 +222,7 @@ function packetDocumentHtml(preview: AshPacketPreview): string {
         <div class="section-label">01 / Ordered Message Array — ${preview.request.messages.length} messages</div>
         ${messages}
       </main>
-      <footer>This document is generated from the same packet assembly and request-parameter path used by Ash's private-message API calls. Conversation history, images, and Discord context are intentionally absent; live status and active game state are included when present. Reload to rebuild it from current state.</footer>
+      <footer>This document is generated from the same packet assembly and request-parameter path used by Rowan's private-message API calls. Conversation history, images, and Discord context are intentionally absent; live status and active game state are included when present. Reload to rebuild it from current state.</footer>
     </article>
   </body>
 </html>`;
@@ -733,13 +733,13 @@ router.get("/export-doc", requireAuth, async (_req, res): Promise<void> => {
   const entries: Entry[] = [
     ...messages.map((m): Entry => ({
       kind: "message",
-      who: m.role === "wicked" ? "Wicked→Ash_Cindralis" : "Ash_Cindralis→Wicked",
+      who: m.role === "wicked" ? "Wicked→Rowan_Vale" : "Rowan_Vale→Wicked",
       content: m.content,
       at: new Date(m.createdAt),
     })),
     ...diary.map((d): Entry => ({
       kind: "diary",
-      who: "Ash's Diary",
+      who: "Rowan's Diary",
       content: d.content,
       at: new Date(d.createdAt),
     })),
@@ -836,7 +836,7 @@ router.post("/tts", requireAuth, async (req, res): Promise<void> => {
     const message = await storage.getMessageById(linkedMessageId);
     if (!message || message.role !== "ash" || message.source !== "private_message" ||
         message.content.slice(0, 5000) !== text) {
-      res.status(404).json({ error: "Ash message not found or text does not match" });
+      res.status(404).json({ error: "Rowan message not found or text does not match" });
       return;
     }
     const savedAudio = await storage.getMessageTtsAudio(linkedMessageId);
@@ -1098,7 +1098,7 @@ router.post("/persona", requireAuth, async (req, res): Promise<void> => {
   }
   if (changed.length > 0) {
     await storage.updateState(patch);
-    await storage.logActivity("persona", `Wicked edited Ash's persona packet (${changed.join(", ")})`).catch(() => {});
+    await storage.logActivity("persona", `Wicked edited Rowan's persona packet (${changed.join(", ")})`).catch(() => {});
   }
   const state = await storage.getState();
   const sections: Record<string, { value: string; default: string; edited: boolean }> = {};
@@ -1149,7 +1149,7 @@ router.patch("/story/books/:bookId", requireAuth, async (req, res): Promise<void
   const parsed = updateAshBookSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.issues.map((i) => i.message).join(", ") }); return; }
   const updated = await storage.updateBookWhenIdle(String(req.params.bookId), parsed.data);
-  if (!updated) { res.status(409).json({ error: "Book cannot be edited while Ash is writing" }); return; }
+  if (!updated) { res.status(409).json({ error: "Book cannot be edited while Rowan is writing" }); return; }
   res.json(updated);
 });
 router.post("/story/books/:bookId/write", requireAuth, async (req, res): Promise<void> => {
@@ -1170,7 +1170,7 @@ router.patch("/story/books/:bookId/chapters/:id", requireAuth, async (req, res):
   if (!Number.isInteger(id) || !parsed.success) { res.status(400).json({ error: "Invalid chapter payload" }); return; }
   const story = await storage.getBook(String(req.params.bookId));
   if (!story) { res.status(404).json({ error: "Book not found" }); return; }
-  if (story.book.runStatus === "running") { res.status(409).json({ error: "Chapters cannot be edited while Ash is writing" }); return; }
+  if (story.book.runStatus === "running") { res.status(409).json({ error: "Chapters cannot be edited while Rowan is writing" }); return; }
   const chapter = await storage.updateStoryChapter(String(req.params.bookId), id, parsed.data);
   if (!chapter) { res.status(404).json({ error: "Chapter not found" }); return; }
   res.json(chapter);

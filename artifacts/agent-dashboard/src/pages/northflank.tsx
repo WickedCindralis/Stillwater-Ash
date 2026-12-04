@@ -82,7 +82,7 @@ export default function NorthflankPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["/api/system"] }),
   });
 
-  // The heartbeat is Ash's pulse to the DB; it runs whenever the bridge is alive,
+  // The heartbeat is Rowan's pulse to the DB; it runs whenever the bridge is alive,
   // independent of the kill switch or proactive-ping pause. This page limits/monitors it.
   const heartbeatMs = system?.heartbeatIntervalMs ?? 0;
   const beatsPer30Min = heartbeatMs > 0 ? (30 * 60_000) / heartbeatMs : 0;
@@ -134,7 +134,7 @@ export default function NorthflankPage() {
         </div>
 
         <div className="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-black/50 px-4 py-3" data-testid="ash-heartbeat-status">
-          <span className="font-serif text-lg font-semibold text-gold">{system?.name?.replaceAll("_", " ") || "Ash Cindralis"}</span>
+          <span className="font-serif text-lg font-semibold text-gold">{system?.name?.replaceAll("_", " ") || "Rowan Vale"}</span>
           <span className="rounded-md bg-green-500/15 px-2 py-1 text-xs font-bold tracking-wide text-green-300">
             {ashStatus}
           </span>
@@ -148,7 +148,7 @@ export default function NorthflankPage() {
         <AlertsCard />
         {staleHeartbeat && (
           <p role="alert" className="mb-6 rounded-xl border border-red-500/40 bg-red-950/35 p-4 text-sm font-medium text-red-200">
-            Ash&apos;s heartbeat is stale — the server may be down.
+            Rowan&apos;s heartbeat is stale — the server may be down.
           </p>
         )}
 
@@ -159,7 +159,7 @@ export default function NorthflankPage() {
             <h2 className="text-gold font-serif text-lg">Rate Limits</h2>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-8">
-            <Gauge value={beatsPer30Min} label="Ash" active={online} />
+            <Gauge value={beatsPer30Min} label="Rowan" active={online} />
             <div className="text-sm text-white/60 space-y-2 min-w-[220px]">
               <p data-testid="text-ping-rate">
                 DB ping rate:{" "}
@@ -198,7 +198,7 @@ export default function NorthflankPage() {
               Current build: <span className="text-white font-mono">{system?.buildName || "..."}</span>
             </p>
             <p data-testid="text-build-status">
-              Ash status: <span className="text-white">{system?.status || "..."}</span>
+              Rowan status: <span className="text-white">{system?.status || "..."}</span>
             </p>
             <p data-testid="text-build-heartbeat">
               Last heartbeat:{" "}

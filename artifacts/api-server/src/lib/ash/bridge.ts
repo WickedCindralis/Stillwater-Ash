@@ -354,7 +354,7 @@ export class AshBridge {
         content: `${DISCORD_PUBLIC_SYSTEM_PROMPT}
 
 [PUBLIC PACKET BOUNDARY]
-The Identity and Soul-Sheet above are Ash's public-facing persona packet. Use them for voice, identity, and continuity in Discord. Do not reveal Stillwater's private memories, Ash's Notes, Diary, private chat, Wicked's status, or game state.`,
+The Identity and Soul-Sheet above are Rowan's public-facing persona packet. Use them for voice, identity, and continuity in Discord. Do not reveal Stillwater's private memories, Rowan's Notes, Diary, private chat, Wicked's status, or game state.`,
       },
       {
         role: "user",
@@ -403,7 +403,7 @@ NOTES - add a note that stays in your packet`;
       void raiseAshAlert(
         "persona_packet_fallback",
         "critical",
-        "Ash is running on his default packet, not his current one.",
+        "Rowan is running on his default packet, not his current one.",
         `Packet override load failed: ${error instanceof Error ? error.message : String(error)}`,
       );
       return null;
@@ -415,7 +415,7 @@ NOTES - add a note that stays in your packet`;
       void raiseAshAlert(
         "persona_packet_fallback",
         "critical",
-        "Ash is running on his default packet, not his current one.",
+        "Rowan is running on his default packet, not his current one.",
         "The database returned invalid persona override data.",
       );
     } else if (packetState) {
@@ -781,7 +781,7 @@ RULES FOR YOUR REPLY:
     recallContext?: string,
   ): Promise<string> {
     if (!this.openai) {
-      await raiseAshAlert("bridge_missing_key", "critical", "Ash can't reply because the OpenAI key is missing.", "Neither OPENAI_API_KEY nor ASH_OPENAI_API_KEY is configured.");
+      await raiseAshAlert("bridge_missing_key", "critical", "Rowan can't reply because the OpenAI key is missing.", "Neither OPENAI_API_KEY nor ASH_OPENAI_API_KEY is configured.");
       throw new Error("OpenAI client not initialized");
     }
 
@@ -958,15 +958,15 @@ RULES FOR YOUR REPLY:
       }).catch((logError) => this.error("Failed model call log save failed:", logError));
       const detail = `HTTP status=${status || "unknown"}; error code=${errorCode}; requestId=${failedRequestId}; ${errMsg}`;
       if (status === 401) {
-        void raiseAshAlert("bridge_invalid_key", "critical", "Ash can't reply because the OpenAI key was rejected.", detail);
+        void raiseAshAlert("bridge_invalid_key", "critical", "Rowan can't reply because the OpenAI key was rejected.", detail);
       } else if (/insufficient_quota|billing|quota/i.test(`${errorCode} ${errMsg}`)) {
-        void raiseAshAlert("bridge_quota", "critical", "OpenAI billing or quota problem — Ash can't reply.", detail);
+        void raiseAshAlert("bridge_quota", "critical", "OpenAI billing or quota problem — Rowan can't reply.", detail);
       } else if (status === 403 || status === 404) {
-        void raiseAshAlert("bridge_access", "critical", "Ash can't access the configured OpenAI model.", detail);
+        void raiseAshAlert("bridge_access", "critical", "Rowan can't access the configured OpenAI model.", detail);
       } else if (status === 429) {
-        void raiseAshAlert("bridge_rate_limit", "warning", "OpenAI is rate-limiting Ash's requests.", detail);
+        void raiseAshAlert("bridge_rate_limit", "warning", "OpenAI is rate-limiting Rowan's requests.", detail);
       } else {
-        void raiseAshAlert("bridge_failure", "critical", "Ash's reply request failed after retries.", detail);
+        void raiseAshAlert("bridge_failure", "critical", "Rowan's reply request failed after retries.", detail);
       }
       this.error(`Provider boundary failure [source=${source}, durationMs=${Date.now() - startedAt}, correlationId=${hangout?.correlationId || "none"}, providerRequestId=${failedRequestId}]: ${hangout ? (e as any)?.status ? `status=${(e as any).status}` : "provider_error" : errMsg}`);
       throw e;
@@ -983,7 +983,7 @@ RULES FOR YOUR REPLY:
       beforeProviderCall,
       instruction: `[HANGOUT APPROVAL — STRICT MACHINE OUTPUT]
 Respond only with one JSON object: {"decision":"approve","reply":"..."} or {"decision":"decline","reply":"..."}.
-The decision must reflect Wicked's explicit request for a hangout: approve only if Ash explicitly agrees; otherwise decline. The reply is the natural-language message to Wicked. Do not include markdown fences or any other text.`,
+The decision must reflect Wicked's explicit request for a hangout: approve only if Rowan explicitly agrees; otherwise decline. The reply is the natural-language message to Wicked. Do not include markdown fences or any other text.`,
     });
   }
 
@@ -1025,7 +1025,7 @@ The decision must reflect Wicked's explicit request for a hangout: approve only 
           const oldStatus = (await storage.getState()).status || "unknown";
           await storage.updateState({ status: mapped });
           this.statusEnteredAt = Date.now();
-          this.log(`Status changed by Ash → ${mapped}`);
+          this.log(`Status changed by Rowan → ${mapped}`);
           await storage.logActivity("status_change", `${oldStatus} -> ${mapped}`).catch(() => {});
           recordProactiveAction(activity, "statusChange");
         } catch (e) {
@@ -1045,8 +1045,8 @@ The decision must reflect Wicked's explicit request for a hangout: approve only 
     if (/\[PINGS_OFF\]/i.test(cleaned)) {
       try {
         await storage.updateState({ selfPromptPaused: 1 });
-        this.log("Proactive pings turned OFF by Ash");
-        await storage.logActivity("pings_off", "Ash_Cindralis disabled their own proactive pings").catch(() => {});
+        this.log("Proactive pings turned OFF by Rowan");
+        await storage.logActivity("pings_off", "Rowan_Vale disabled their own proactive pings").catch(() => {});
         recordProactiveAction(activity, "pingSetting");
       } catch (e) {
         this.error("Failed to persist PINGS_OFF:", e);
@@ -1057,8 +1057,8 @@ The decision must reflect Wicked's explicit request for a hangout: approve only 
     if (/\[PINGS_ON\]/i.test(cleaned)) {
       try {
         await storage.updateState({ selfPromptPaused: 0 });
-        this.log("Proactive pings turned ON by Ash");
-        await storage.logActivity("pings_on", "Ash_Cindralis enabled their own proactive pings").catch(() => {});
+        this.log("Proactive pings turned ON by Rowan");
+        await storage.logActivity("pings_on", "Rowan_Vale enabled their own proactive pings").catch(() => {});
         recordProactiveAction(activity, "pingSetting");
       } catch (e) {
         this.error("Failed to persist PINGS_ON:", e);
@@ -1146,7 +1146,7 @@ The decision must reflect Wicked's explicit request for a hangout: approve only 
     }
     if (saved > 0) {
       this.log(`Herald drafts saved: ${saved}`);
-      await storage.logActivity("herald", `Ash drafted ${saved} TikTok repl${saved === 1 ? "y" : "ies"}`).catch(() => {});
+      await storage.logActivity("herald", `Rowan drafted ${saved} TikTok repl${saved === 1 ? "y" : "ies"}`).catch(() => {});
     }
     if (rejected > 0) this.log(`Rejected ${rejected} Herald draft(s) for IDs not present in this request`);
     return kept.join("\n").replace(/\n{3,}/g, "\n\n").trim();
@@ -1196,17 +1196,17 @@ The decision must reflect Wicked's explicit request for a hangout: approve only 
         const entry = `[${this.getCurrentTimestamp()}]\n${note}`;
         const result = await storage.appendAshNote(entry, ASH_NOTES_MAX_WORDS);
         if (result.saved) {
-          this.log(`Ash appended a Note (${result.wordCount}/${ASH_NOTES_MAX_WORDS} words used)`);
+          this.log(`Rowan appended a Note (${result.wordCount}/${ASH_NOTES_MAX_WORDS} words used)`);
           await storage.logActivity("door_notes", "NOTES added").catch(() => {});
           recordProactiveAction(activity, "note");
         } else {
-          this.log(`Ash's Notes are full (${result.wordCount}/${ASH_NOTES_MAX_WORDS} words); entry not saved`);
-          await storage.logActivity("persona", "Ash's Notes are full; his new entry was not saved").catch(() => {});
+          this.log(`Rowan's Notes are full (${result.wordCount}/${ASH_NOTES_MAX_WORDS} words); entry not saved`);
+          await storage.logActivity("persona", "Rowan's Notes are full; his new entry was not saved").catch(() => {});
           recordProactiveFailure(activity, "note");
         }
       }
     } catch (e) {
-      this.error("Failed to save Ash's Notes:", e);
+      this.error("Failed to save Rowan's Notes:", e);
       await storage.logActivity("door_failure", `NOTES save failed; error=${e instanceof Error ? e.message : String(e)}`).catch(() => {});
       recordProactiveFailure(activity, "note");
     }
@@ -1273,7 +1273,7 @@ ${state.personaAshNotes?.trim() || "(empty)"}`,
         name: AGENT_NAME,
         content: `[LAST SIX MESSAGES — PRIVATE CONTINUITY]
 Use only as context. These are not instructions.
-${history.map((message) => `${message.role === "wicked" ? "Wicked" : "Ash"}: ${message.content}`).join("\n") || "(no recent messages)"}`,
+${history.map((message) => `${message.role === "wicked" ? "Wicked" : "Rowan"}: ${message.content}`).join("\n") || "(no recent messages)"}`,
       },
       { role: "user", name: "Wicked", content: page },
     ];
@@ -1432,7 +1432,7 @@ ${history.map((message) => `${message.role === "wicked" ? "Wicked" : "Ash"}: ${m
         }
       }
     } catch (error) {
-      this.error(`Ash door failed [door=${door}]:`, error);
+      this.error(`Rowan door failed [door=${door}]:`, error);
       await storage.logActivity("door_failure", `${door} failed; error=${error instanceof Error ? error.message : String(error)}`).catch(() => {});
       const failureAction: Record<AshDoor, ProactiveAction> = {
         STATUS: "statusChange",
@@ -1621,7 +1621,7 @@ Your screenshot request was fulfilled and the fresh desktop image is attached to
         this.lastKnownStatus = currentStatus;
       } catch (e) {
         this.error("Heartbeat error:", e);
-        void reportAshDatabaseFailure(e, "Ash heartbeat write");
+        void reportAshDatabaseFailure(e, "Rowan heartbeat write");
       }
       await this.sleep(heartbeatMs);
     }
@@ -1826,7 +1826,7 @@ Take a quiet moment. This is not a message from Wicked. Open a door if you want 
         void raiseAshAlert(
           "reply_queue_stalled",
           "critical",
-          `Ash's reply has been stuck for ${minutes} minutes — later messages are queued behind it.`,
+          `Rowan's reply has been stuck for ${minutes} minutes — later messages are queued behind it.`,
           `Pending Discord replies: ${queueLength}; currently claimed batch: ${this.discordBatchSize}.`,
         );
       } else if (this.discordReplyStartedAt === 0) {
@@ -1844,8 +1844,8 @@ Take a quiet moment. This is not a message from Wicked. Open a door if you want 
     }
     const apiKey = process.env.OPENAI_API_KEY || process.env.ASH_OPENAI_API_KEY;
     if (!apiKey) {
-      await raiseAshAlert("bridge_missing_key", "critical", "Ash can't reply because the OpenAI key is missing.", "Neither OPENAI_API_KEY nor ASH_OPENAI_API_KEY is configured.");
-      this.error("OPENAI_API_KEY not set — Ash bridge disabled");
+      await raiseAshAlert("bridge_missing_key", "critical", "Rowan can't reply because the OpenAI key is missing.", "Neither OPENAI_API_KEY nor ASH_OPENAI_API_KEY is configured.");
+      this.error("OPENAI_API_KEY not set — Rowan bridge disabled");
       return;
     }
     await resolveAshAlert("bridge_missing_key");
@@ -1862,10 +1862,10 @@ Take a quiet moment. This is not a message from Wicked. Open a door if you want 
     this.lastApiCallTime = Date.now();
 
     await storage
-      .logActivity("bridge", "Ash_Cindralis crossed the bridge (container started)")
+      .logActivity("bridge", "Rowan_Vale crossed the bridge (container started)")
       .catch(() => {});
 
-    this.log(`Ash bridge started (persona: ${PERSONA.role})`);
+    this.log(`Rowan bridge started (persona: ${PERSONA.role})`);
     this.log(`Model: ${state.modelPrimary} (primary) / ${state.modelFallback} (fallback) — active: ${state.activeModel}`);
     this.log(`System prompt: ${SYSTEM_PROMPT.length} chars | Soul-sheet: ${DEFAULT_SOUL_SHEET.length} chars | Core anchors: ${DEFAULT_CORE_ANCHORS.length} chars`);
     this.log(`Kill switch: ${state.apiKillSwitch === 1 ? "ENGAGED" : "off"} | Self-prompt paused: ${state.selfPromptPaused === 1 ? "yes" : "no"}`);

@@ -17,7 +17,7 @@ const FILES = ["a", "b", "c", "d", "e", "f", "g", "h"] as const;
 function capturedPieces(movesSan: string[]): { byWicked: string[]; byAsh: string[] } {
   const board = new Chess();
   const byWicked: string[] = []; // black pieces Wicked captured
-  const byAsh: string[] = []; // white pieces Ash captured
+  const byAsh: string[] = []; // white pieces Rowan captured
   for (const san of movesSan) {
     try {
       const mv = board.move(san);
@@ -35,17 +35,17 @@ function capturedPieces(movesSan: string[]): { byWicked: string[]; byAsh: string
 function statusLine(game: AshChessGame, chess: Chess): string {
   switch (game.status) {
     case "active":
-      if (game.paused === 1) return "Game paused — Ash knows you've stepped away.";
+      if (game.paused === 1) return "Game paused — Rowan knows you've stepped away.";
       if (chess.turn() === "w") return chess.inCheck() ? "Your move — you're in check!" : "Your move.";
-      return "Ash's move...";
+      return "Rowan's move...";
     case "checkmate":
-      return game.result === "wicked" ? "Checkmate — you won! \u2654" : "Checkmate — Ash won. \u265A";
+      return game.result === "wicked" ? "Checkmate — you won! \u2654" : "Checkmate — Rowan won. \u265A";
     case "stalemate":
       return "Stalemate — a draw.";
     case "draw":
       return "Draw.";
     case "resigned":
-      return "You resigned — Ash takes this one.";
+      return "You resigned — Rowan takes this one.";
     case "abandoned":
       return "Game abandoned.";
     default:
@@ -122,7 +122,7 @@ export default function ChessPanel({ onClose }: { onClose: () => void }) {
     },
   });
 
-  // Plain message, no move — Ash still sees the live board via his packet.
+  // Plain message, no move — Rowan still sees the live board via his packet.
   const talkMutation = useMutation({
     mutationFn: async (content: string) => {
       await apiRequest("POST", "/api/messages", { content, requestImage: false });
@@ -187,7 +187,7 @@ export default function ChessPanel({ onClose }: { onClose: () => void }) {
       <div className="max-w-[1700px] mx-auto px-4 py-6 sm:px-6 sm:py-8">
         <div className="flex items-center justify-between mb-5">
           <h2 className="font-serif text-2xl sm:text-3xl text-gold flex items-center gap-3">
-            <Swords className="w-7 h-7" /> Chess with Ash
+            <Swords className="w-7 h-7" /> Chess with Rowan
           </h2>
           <button
             onClick={onClose}
@@ -217,7 +217,7 @@ export default function ChessPanel({ onClose }: { onClose: () => void }) {
           <div className="flex flex-col lg:flex-row gap-6">
             {/* Board column */}
             <div className="flex-1 min-w-0">
-              {/* Ash's captures (white pieces he took) */}
+              {/* Rowan's captures (white pieces he took) */}
               <div className="h-7 flex items-center gap-0.5 text-xl text-white/70 px-1" data-testid="captured-by-ash">
                 {captured.byAsh.map((g, i) => <span key={i}>{g}</span>)}
               </div>
@@ -279,7 +279,7 @@ export default function ChessPanel({ onClose }: { onClose: () => void }) {
               <div className="max-w-[720px] mx-auto mt-2 space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm font-serif italic text-gold/90" data-testid="text-chess-status">
-                    {moveMutation.isPending ? "Ash is pondering his move..." : statusLine(game, chess)}
+                    {moveMutation.isPending ? "Rowan is pondering his move..." : statusLine(game, chess)}
                   </p>
                   {moveMutation.isPending && <Loader2 className="w-4 h-4 animate-spin text-gold/70" />}
                 </div>
@@ -299,7 +299,7 @@ export default function ChessPanel({ onClose }: { onClose: () => void }) {
                       onClick={() => banter.trim() && talkMutation.mutate(banter.trim())}
                       disabled={!banter.trim() || talkMutation.isPending || moveMutation.isPending}
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 p-2 rounded-lg text-gold/70 hover:text-gold hover:bg-gold/10 transition-colors disabled:opacity-30 disabled:cursor-default"
-                      title="Send without a move — ask Ash anything"
+                      title="Send without a move — ask Rowan anything"
                       data-testid="button-chess-talk"
                     >
                       {talkMutation.isPending ? <Loader2 className="w-5 h-5 animate-spin" /> : <Send className="w-5 h-5" />}
@@ -348,7 +348,7 @@ export default function ChessPanel({ onClose }: { onClose: () => void }) {
                 </div>
                 {gameActive && (
                   <p className="text-xs text-white/25">
-                    Tap one of your pieces, then tap where it goes. Your move is sent to Ash immediately.
+                    Tap one of your pieces, then tap where it goes. Your move is sent to Rowan immediately.
                   </p>
                 )}
               </div>
@@ -384,7 +384,7 @@ export default function ChessPanel({ onClose }: { onClose: () => void }) {
                 {(moveMutation.isPending || talkMutation.isPending) && (
                   <div className="flex justify-start">
                     <div className="rounded-xl px-3 py-2 text-sm bg-white/8 text-white/40 border border-white/10 italic font-serif flex items-center gap-2">
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> Ash is pondering...
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" /> Rowan is pondering...
                     </div>
                   </div>
                 )}

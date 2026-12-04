@@ -30,7 +30,7 @@ test("numbered Discord channels are player-ticket channels", () => {
 });
 
 test("the public model prompt protects private continuity context", () => {
-  assert.match(DISCORD_PUBLIC_SYSTEM_PROMPT, /Ash Cindralis/);
+  assert.match(DISCORD_PUBLIC_SYSTEM_PROMPT, /Rowan Vale/);
   assert.match(DISCORD_PUBLIC_SYSTEM_PROMPT, /bounded Stillwater conversation history/);
   assert.doesNotMatch(DISCORD_PUBLIC_SYSTEM_PROMPT, /STATUS CHANGED|PINGS_OFF|SCREENSHOT|DIARY|NOTES/);
 });
@@ -84,10 +84,14 @@ test("a Discord model packet cannot mix context from another guild", () => {
   assert.doesNotMatch(packet, /guild-b|private to B/);
 });
 
-test("direct mentions and Ash's name count as calls", () => {
+test("direct mentions and Rowan's name count as calls", () => {
   assert.equal(isDiscordCall("ordinary ambient text", true), true);
-  assert.equal(isDiscordCall("Ash, are you there?", false), true);
-  assert.equal(isDiscordCall("ASH_CINDRALIS answer me", false), true);
+  assert.equal(isDiscordCall("Rowan, are you there?", false), true);
+  assert.equal(isDiscordCall("ROWAN_VALE answer me", false), true);
+  assert.equal(isDiscordCall("Rowan Vale, answer me", false), true);
+  assert.equal(isDiscordCall("Rowan-Vale, answer me", false), true);
+  assert.equal(isDiscordCall("rowanberry", false), false);
+  assert.equal(isDiscordCall("Ash, are you there?", false), false);
   assert.equal(isDiscordCall("we discussed ashes", false), false);
   assert.equal(isDiscordCall("Hell yeah I do", false, true), true, "a reply in Ash's thread is a call");
 });
@@ -210,7 +214,7 @@ test("Discord packet keeps one ordered 20-message channel timeline, including As
   assert.equal(privateMessages.filter((message) => message.speaker === "ash").length, 10);
   assert.match(channel[0].text, /channel message 3/);
   assert.match(channel[19].text, /channel message 22/);
-  assert.equal(channel[0].speaker, "Ash (you)");
+  assert.equal(channel[0].speaker, "Rowan (you)");
   assert.equal(channel[1].speaker, "Wicked");
   assert.equal(channel[2].speaker, "Cheesy");
   assert.ok(channel.every((message) => message.source === "Discord"));
@@ -241,7 +245,7 @@ test("a reply-to-a-reply identifies its current speaker, direct parent, and Ash'
   assert.equal(current.currentReplyTarget, true);
   assert.deepEqual(current.replyingTo, { speaker: "Wicked", text: "He absolutely will.", messageId: "102" });
   assert.deepEqual(current.replyChain[1], {
-    speaker: "Ash (you)", text: "You want me to bully your server owner...", messageId: "101",
+    speaker: "Rowan (you)", text: "You want me to bully your server owner...", messageId: "101",
   });
 });
 

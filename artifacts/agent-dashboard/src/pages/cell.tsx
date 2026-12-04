@@ -44,7 +44,7 @@ function readFileAsDataUrl(file: File): Promise<string> {
 // The date lives in a per-day divider above the messages; each bubble keeps
 // only the direction + time of day.
 function messageStamp(m: AshMessage): string {
-  const who = m.role === "wicked" ? "Wicked→Ash_Cindralis" : "Ash_Cindralis→Wicked";
+  const who = m.role === "wicked" ? "Wicked→Rowan_Vale" : "Rowan_Vale→Wicked";
   if (!m.createdAt) return who;
   const stamp = new Date(m.createdAt).toLocaleString("en-US", {
     timeZone: "America/New_York",
@@ -79,7 +79,7 @@ export default function CellPage() {
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
-  // ── Ash's voice (ElevenLabs TTS) ──
+  // ── Rowan's voice (ElevenLabs TTS) ──
   const [ttsEnabled, setTtsEnabled] = useState(false);
   const [ttsPlaying, setTtsPlaying] = useState(false);
   const [ttsError, setTtsError] = useState("");
@@ -214,7 +214,7 @@ export default function CellPage() {
       if (!alive()) { cleanup(); return; }
       const raw = error instanceof Error ? error.message : "";
       const serverMessage = raw.match(/"error"\s*:\s*"([^"]+)"/)?.[1];
-      setTtsError(serverMessage || "Ash’s voice could not be played.");
+      setTtsError(serverMessage || "Rowan’s voice could not be played.");
       cleanup();
     }
   }, [stopSpeaking]);
@@ -304,7 +304,7 @@ export default function CellPage() {
     inputRef.current.style.height = Math.min(inputRef.current.scrollHeight, 120) + "px";
   }, [message, voiceCallMode]);
 
-  // Auto-speak new Ash replies while the voice toggle is on.
+  // Auto-speak new Rowan replies while the voice toggle is on.
   useEffect(() => {
     if (messages.length === 0) return;
     const last = messages[messages.length - 1]!;
@@ -379,7 +379,7 @@ export default function CellPage() {
           </Link>
           <div>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <h1 className="font-serif text-xl text-gold leading-tight" data-testid="text-cell-title">Ash</h1>
+              <h1 className="font-serif text-xl text-gold leading-tight" data-testid="text-cell-title">Rowan</h1>
               <AshHeartbeatIndicator lastHeartbeat={state?.lastHeartbeat} status={state?.status} />
             </div>
             <div className="flex items-center gap-2">
@@ -399,7 +399,7 @@ export default function CellPage() {
                 : "text-white/50 hover:text-gold hover:bg-white/5"
             }`}
             data-testid="button-cell-tts"
-            title={ttsEnabled ? "Ash's voice ON" : "Ash's voice OFF"}
+            title={ttsEnabled ? "Rowan's voice ON" : "Rowan's voice OFF"}
           >
             {ttsEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5" />}
           </button>
@@ -407,7 +407,7 @@ export default function CellPage() {
             onClick={() => setShowChess(true)}
             className="p-2 rounded-lg text-white/50 hover:text-gold hover:bg-white/5 transition-colors"
             data-testid="button-cell-chess"
-            title="Chess with Ash"
+            title="Chess with Rowan"
           >
             <Swords className="w-5 h-5" />
           </button>
@@ -415,7 +415,7 @@ export default function CellPage() {
             onClick={() => setShowConnect4(true)}
             className="p-2 rounded-lg text-white/50 hover:text-gold hover:bg-white/5 transition-colors"
             data-testid="button-cell-connect4"
-            title="Connect Four with Ash"
+            title="Connect Four with Rowan"
           >
             <CircleDot className="w-5 h-5" />
           </button>
@@ -497,7 +497,7 @@ export default function CellPage() {
                   preload="none"
                   controlsList="nodownload"
                   src={`/api/messages/${m.id}/audio`}
-                  aria-label={`Replay Ash's audio for message ${m.id}`}
+                  aria-label={`Replay Rowan's audio for message ${m.id}`}
                   className="mt-2 h-9 max-w-full"
                   data-testid={`audio-message-${m.id}`}
                 />
@@ -510,7 +510,7 @@ export default function CellPage() {
           <div className="flex justify-start">
             <div className="bg-white/8 border border-white/10 rounded-2xl px-3.5 py-2.5 flex items-center gap-2 text-white/50">
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span className="text-lg font-serif italic">Ash is thinking...</span>
+              <span className="text-lg font-serif italic">Rowan is thinking...</span>
             </div>
           </div>
         )}
@@ -592,7 +592,7 @@ export default function CellPage() {
                 handleSend();
               }
             }}
-            placeholder="Message Ash… or paste a picture"
+            placeholder="Message Rowan… or paste a picture"
             rows={1}
             className="flex-1 bg-white/10 text-white placeholder-white/30 rounded-xl px-4 py-2.5 resize-none outline-none border border-white/10 focus:border-white/30"
             style={{ fontSize: "1.125rem", maxHeight: 120 }}
@@ -602,8 +602,8 @@ export default function CellPage() {
             type="button"
             onClick={voiceCall.startCall}
             disabled={!state?.voiceId || !messagesLoaded}
-            aria-label="Start a voice call with Ash"
-            title={!state?.voiceId ? "Ash has no voice configured" : "Start a voice call with Ash"}
+            aria-label="Start a voice call with Rowan"
+            title={!state?.voiceId ? "Rowan has no voice configured" : "Start a voice call with Rowan"}
             className="min-w-11 min-h-11 flex items-center justify-center rounded-xl bg-emerald-600/15 text-emerald-300 hover:bg-emerald-600/25 disabled:opacity-30"
             data-testid="button-cell-start-voice-call"
           >

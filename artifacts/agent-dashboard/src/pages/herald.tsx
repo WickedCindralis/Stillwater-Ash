@@ -7,7 +7,7 @@ import {
   ArrowLeft, Megaphone, RefreshCw, Loader2, Copy, Check, Save,
 } from "lucide-react";
 
-// The Court Herald — read-only feed of TikTok comments on Ash's account.
+// The Court Herald — read-only feed of TikTok comments on Rowan's account.
 // Wicked triages each comment (answered / ignored / saved) and can write a
 // reply draft to copy out to TikTok by hand. Nothing here posts anything.
 

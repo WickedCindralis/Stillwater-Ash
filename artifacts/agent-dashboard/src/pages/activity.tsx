@@ -160,7 +160,7 @@ export default function ActivityPage() {
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-white font-semibold">Ash</span>
+                  <span className="text-white font-semibold">Rowan</span>
                   {e.kind === "status" ? (
                     <ActivityIcon className="w-3.5 h-3.5 text-white/40" />
                   ) : (

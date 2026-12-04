@@ -58,7 +58,7 @@ export default function DiscordPage() {
 
   const handleDiscordSwitch = useCallback(() => {
     if (!discord) return;
-    if (discordOff && !window.confirm("Turn the Discord bridge back on? Ash will resume observing selected channels and may answer queued calls.")) {
+    if (discordOff && !window.confirm("Turn the Discord bridge back on? Rowan will resume observing selected channels and may answer queued calls.")) {
       return;
     }
     discordKillSwitchMutation.mutate(discordOff ? 0 : 1);
@@ -168,11 +168,11 @@ export default function DiscordPage() {
                     </h2>
                     <p className="text-sm text-white/60 mt-1 max-w-2xl">
                       {discordOff
-                        ? "Emergency stop is active. Ash will not retain new Discord messages, call OpenAI, or send Discord replies."
-                        : "Emergency stop is open. Ash may observe selected channels, process calls, and send approved replies."}
+                        ? "Emergency stop is active. Rowan will not retain new Discord messages, call OpenAI, or send Discord replies."
+                        : "Emergency stop is open. Rowan may observe selected channels, process calls, and send approved replies."}
                     </p>
                     <p className="text-xs text-white/40 mt-2">
-                      This affects Discord only; private Stillwater chat and Ash's other controls are unchanged.
+                      This affects Discord only; private Stillwater chat and Rowan's other controls are unchanged.
                     </p>
                     {discordKillSwitchMutation.isError && (
                       <p className="text-xs text-red-300 mt-2" data-testid="text-discord-switch-error">
@@ -315,7 +315,7 @@ export default function DiscordPage() {
                     className="mb-4 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300"
                     data-testid="text-channel-save-success"
                   >
-                    The permitted halls are saved. Ash will observe only these checked channels.
+                    The permitted halls are saved. Rowan will observe only these checked channels.
                   </div>
                 )}
                 {Object.keys(channelsByGuild).length === 0 ? (
@@ -325,7 +325,7 @@ export default function DiscordPage() {
                 ) : (
                   <div className="space-y-6">
                     <p className="text-sm text-white/50" data-testid="text-channel-instruction">
-                      Select which public domains Ash may observe and address. The Herald will only read from and reply to checked channels.
+                      Select which public domains Rowan may observe and address. The Herald will only read from and reply to checked channels.
                     </p>
                     {Object.entries(channelsByGuild).map(([guildName, channels]) => (
                       <div key={guildName} className="space-y-3" data-testid={`group-guild-${guildName}`}>

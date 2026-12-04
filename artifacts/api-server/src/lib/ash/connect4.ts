@@ -157,7 +157,7 @@ async function playWickedDropLocked(column: number, banter: string): Promise<Con
 
   const state = await storage.getState();
   if (state.apiKillSwitch === 1) {
-    throw new Connect4Error(503, "The bridge is shut off — Ash can't play right now.");
+    throw new Connect4Error(503, "The bridge is shut off — Rowan can't play right now.");
   }
 
   const moves = moveList(game);
@@ -186,11 +186,11 @@ async function playWickedDropLocked(column: number, banter: string): Promise<Con
       throw new Connect4Error(
         503,
         status === 429
-          ? "Ash's line is rate-limited right now — give it a minute, then drop again."
-          : "Couldn't reach Ash just now — wait a moment and drop again.",
+          ? "Rowan's line is rate-limited right now — give it a minute, then drop again."
+          : "Couldn't reach Rowan just now — wait a moment and drop again.",
       );
     }
-    if (!raw) throw new Connect4Error(503, "The bridge is shut off — Ash can't play right now.");
+    if (!raw) throw new Connect4Error(503, "The bridge is shut off — Rowan can't play right now.");
 
     const { col, rest } = extractMoveTag(raw);
     ashBanterRaw = rest;
@@ -201,7 +201,7 @@ async function playWickedDropLocked(column: number, banter: string): Promise<Con
       ashCol = col;
       break;
     }
-    log(`Ash gave ${col ? `full/illegal column ${col}` : "no [MOVE:] tag"} (attempt ${attempt})`);
+    log(`Rowan gave ${col ? `full/illegal column ${col}` : "no [MOVE:] tag"} (attempt ${attempt})`);
     prompt = `[CONNECT FOUR — CORRECTION] Your previous reply ${col ? `chose column ${col}, which is full or illegal` : "did not include a [MOVE:] tag"}. Choose exactly one column from: ${legalColumns(grid).join(", ")}
 
 ${asciiGrid(grid)}
@@ -224,8 +224,8 @@ Reply again with your banter and your column on its own line as [MOVE: <column n
   if (!gameOver && !ashCol) {
     const legal = legalColumns(grid);
     ashCol = legal[Math.floor(Math.random() * legal.length)]!;
-    log(`Ash failed to produce a legal column after ${MAX_ASH_ATTEMPTS} attempts — dropping in ${ashCol} for him`);
-    await storage.logActivity("connect4", `Ash fumbled the rack — a legal drop (column ${ashCol}) was played for him`).catch(() => {});
+    log(`Rowan failed to produce a legal column after ${MAX_ASH_ATTEMPTS} attempts — dropping in ${ashCol} for him`);
+    await storage.logActivity("connect4", `Rowan fumbled the rack — a legal drop (column ${ashCol}) was played for him`).catch(() => {});
   }
 
   let finalStatus = afterWicked;
@@ -261,7 +261,7 @@ Reply again with your banter and your column on its own line as [MOVE: <column n
   if (finalStatus.status !== "active") {
     const label =
       finalStatus.result === "wicked" ? "Wicked won at Connect Four" :
-      finalStatus.result === "ash" ? "Ash won at Connect Four" :
+      finalStatus.result === "ash" ? "Rowan won at Connect Four" :
       "Connect Four ended in a draw";
     await storage.logActivity("connect4", label).catch(() => {});
   }
@@ -298,7 +298,7 @@ export async function resignConnect4Game(): Promise<AshConnect4Game> {
     const game = await storage.getCurrentConnect4Game();
     if (!game || game.status !== "active") throw new Connect4Error(409, "No active game to resign.");
     const updated = await storage.updateConnect4Game(game.id, { status: "resigned", result: "ash" });
-    await storage.logActivity("connect4", "Wicked resigned the Connect Four game — Ash wins").catch(() => {});
+    await storage.logActivity("connect4", "Wicked resigned the Connect Four game — Rowan wins").catch(() => {});
     return updated;
   });
 }

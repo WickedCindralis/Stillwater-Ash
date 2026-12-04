@@ -33,9 +33,9 @@ export default function CellVoiceCallBar({
   const hint = listening
     ? "Tap the microphone to send"
     : speaking
-      ? "Ash is speaking"
+      ? "Rowan is speaking"
       : processing
-        ? "Waiting for Ash"
+        ? "Waiting for Rowan"
         : "Tap the microphone to talk";
 
   return (
@@ -79,7 +79,7 @@ export default function CellVoiceCallBar({
           </button>
           {showVolume && (
             <div className="absolute z-20 bottom-full left-0 mb-2 w-48 rounded-xl border border-white/15 bg-zinc-950 p-3 shadow-xl">
-              <label htmlFor="cell-call-volume" className="mb-2 block text-xs text-white/60">Ash’s reply volume</label>
+              <label htmlFor="cell-call-volume" className="mb-2 block text-xs text-white/60">Rowan’s reply volume</label>
               <input
                 id="cell-call-volume"
                 type="range"

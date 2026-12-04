@@ -5,18 +5,18 @@ import { queryClient, apiRequest } from "../lib/queryClient";
 import { ArrowLeft, ScrollText, RotateCcw, Save, Copy, Check, ExternalLink } from "lucide-react";
 
 // Persona packet editor. Sections live in the database; an empty override
-// falls back to the built-in original. Edits apply on Ash's very next reply.
+// falls back to the built-in original. Edits apply on Rowan's very next reply.
 
 type PersonaSection = { value: string; default: string; edited: boolean };
 type PersonaResponse = { sections: Record<string, PersonaSection> };
 type PersonaSectionMeta = { key: string; title: string; blurb: string; max: number; unit: "characters" | "words" };
 
 const SECTION_META: PersonaSectionMeta[] = [
-  { key: "identity", title: "Identity & Disposition", blurb: "Who Ash is — voice, temperament, home rules, status system, diary access.", max: 24000, unit: "characters" },
+  { key: "identity", title: "Identity & Disposition", blurb: "Who Rowan is — voice, temperament, home rules, status system, diary access.", max: 24000, unit: "characters" },
   { key: "soulSheet", title: "Soul-Sheet", blurb: "The call-in signal, countersign, and self-confirmation. Who he is, always.", max: 24000, unit: "characters" },
   { key: "coreAnchors", title: "Core Memories", blurb: "The anchored memories — history, consequence, family, function, boundary.", max: 24000, unit: "characters" },
-  { key: "ashNotes", title: "Ash's Notes", blurb: "His dated, additive ledger. The limit is 5,000 whitespace-separated words; dated headings count toward it.", max: 5000, unit: "words" },
-  { key: "storyPacket", title: "Story Packet", blurb: "The book Ash is currently writing. Themes, outline, cast, rules of the world.", max: 24000, unit: "characters" },
+  { key: "ashNotes", title: "Rowan's Notes", blurb: "His dated, additive ledger. The limit is 5,000 whitespace-separated words; dated headings count toward it.", max: 5000, unit: "words" },
+  { key: "storyPacket", title: "Story Packet", blurb: "The book Rowan is currently writing. Themes, outline, cast, rules of the world.", max: 24000, unit: "characters" },
 ];
 
 function countWhitespaceWords(value: string): number {
@@ -54,7 +54,7 @@ function parseFullPacket(text: string): Record<string, string> | null {
     if (key) found.push({ key, line: i });
   }
   const keys = found.map((f) => f.key);
-  // Legacy packets copied before "Ash's Notes" existed have only the first
+  // Legacy packets copied before "Rowan's Notes" existed have only the first
   // three markers — accept them (Notes defaults to empty). No duplicates.
   const required = SECTION_META.map((m) => m.key).filter((k) => k !== "ashNotes" && k !== "storyPacket");
   if (new Set(keys).size !== keys.length) return null;
@@ -181,7 +181,7 @@ export default function PersonaPage() {
           <ScrollText className="w-6 h-6 text-gold" />
           <div>
             <h1 className="font-serif text-2xl text-gold leading-tight">Persona Packet</h1>
-            <p className="text-xs text-white/40">Edits reach Ash on his very next reply — no restart needed.</p>
+            <p className="text-xs text-white/40">Edits reach Rowan on his very next reply — no restart needed.</p>
           </div>
         </div>
         <div className="flex items-center gap-3">

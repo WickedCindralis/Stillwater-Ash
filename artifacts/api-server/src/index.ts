@@ -12,6 +12,7 @@ import { initMemory } from "./lib/ash/vector-memory-runtime.mjs";
 import { migrateLegacyStoryToBook } from "./lib/ash/story-library-migration";
 import { raiseAshAlert, resolveAshAlert } from "./lib/ash/alerts";
 import { pool } from "@workspace/db";
+import { AGENT_NAME, renameLegacyPersonaText } from "./lib/ash/persona";
 
 pool.on("error", (error) => {
   void raiseAshAlert(
@@ -36,11 +37,23 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
+// Rename the current persona once; historical messages, memories and notes stay intact.
+const state = await storage.getState();
+if (["Ash_Cindralis", "Ash Cindralis", "Ash"].includes(state.name)) {
+  await storage.updateState({
+    name: AGENT_NAME,
+    personaIdentity: renameLegacyPersonaText(state.personaIdentity),
+    personaSoulSheet: renameLegacyPersonaText(state.personaSoulSheet),
+    personaCoreAnchors: renameLegacyPersonaText(state.personaCoreAnchors),
+    personaStoryPacket: renameLegacyPersonaText(state.personaStoryPacket),
+  });
+}
+
 try {
   await initMemory({
     onCaptureEvent: async (kind, message) => {
       if (kind === "memory_capture_failure") {
-        await raiseAshAlert("memory_summarization_failure", "warning", "Ash's background memory summary failed.", message);
+        await raiseAshAlert("memory_summarization_failure", "warning", "Rowan's background memory summary failed.", message);
       } else {
         await resolveAshAlert("memory_summarization_failure");
       }
@@ -55,15 +68,15 @@ try {
   setVectorMemoryReady(false);
   const detail = err instanceof Error ? err.message : String(err);
   if (/WRONG DATABASE|WRONG HOUSE/i.test(detail)) {
-    await raiseAshAlert("memory_wrong_database", "critical", "Ash's memory is connected to the wrong database.", detail);
+    await raiseAshAlert("memory_wrong_database", "critical", "Rowan's memory is connected to the wrong database.", detail);
   } else {
-    await raiseAshAlert("memory_initialization_failure", "warning", "Ash's memory system could not start.", detail);
+    await raiseAshAlert("memory_initialization_failure", "warning", "Rowan's memory system could not start.", detail);
   }
   logger.error({ err }, "Vector Memory unavailable; starting Stillwater without memory");
 }
 
 try {
-  const migrated = await migrateLegacyStoryToBook("Thoughts of Ash");
+  const migrated = await migrateLegacyStoryToBook("Thoughts of Rowan");
   logger.info({ migrated }, "Story library startup migration checked");
 } catch (err) {
   logger.error({ err }, "Story library startup migration failed");
@@ -98,8 +111,8 @@ app.listen(port, async (err) => {
   }
 
   ashBridge.start().catch((err) => {
-    logger.error({ err }, "Ash bridge failed to start");
-    void raiseAshAlert("bridge_start_failure", "critical", "Ash's reply bridge failed to start.", err instanceof Error ? err.message : String(err));
+    logger.error({ err }, "Rowan bridge failed to start");
+    void raiseAshAlert("bridge_start_failure", "critical", "Rowan's reply bridge failed to start.", err instanceof Error ? err.message : String(err));
   });
   discordHerald.start().catch((err) => {
     logger.error({ err }, "Discord Court Herald failed to start");

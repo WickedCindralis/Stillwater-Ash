@@ -66,7 +66,7 @@ function StillwaterTopBar() {
 
   const handleSwitch = () => {
     if (!state) return;
-    if (discordOff && !window.confirm("Turn the Discord bridge back on? Ash may resume answering queued calls.")) {
+    if (discordOff && !window.confirm("Turn the Discord bridge back on? Rowan may resume answering queued calls.")) {
       return;
     }
     switchMutation.mutate(discordOff ? 0 : 1);

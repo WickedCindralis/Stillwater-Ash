@@ -18,7 +18,7 @@ test("groups private history by Eastern date and timestamps Wicked's newest four
     message("ash", "Ash reply two", "2026-09-01T18:30:00Z"),
     message("wicked", "Wicked message five", "2026-09-01T19:20:00Z"),
     message("wicked", "Wicked message six", "2026-09-01T19:23:00Z"),
-  ], "Ash_Cindralis");
+  ], "Rowan_Vale");
 
   assert.match(result, /Date: August 31, 2026/);
   assert.match(result, /Date: September 1, 2026/);
@@ -28,6 +28,6 @@ test("groups private history by Eastern date and timestamps Wicked's newest four
   assert.match(result, /\[Wicked\] Wicked message four \(sent 2:28 PM Eastern\)/);
   assert.match(result, /\[Wicked\] Wicked message five \(sent 3:20 PM Eastern\)/);
   assert.match(result, /\[Wicked\] Wicked message six \(sent 3:23 PM Eastern\)/);
-  assert.match(result, /\[Ash_Cindralis\] Ash reply two\n/);
+  assert.match(result, /\[Rowan_Vale\] Ash reply two\n/);
   assert.equal((result.match(/Date:/g) ?? []).length, 2);
 });

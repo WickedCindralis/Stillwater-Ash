@@ -26,12 +26,12 @@ function tokenMatches(token: string, hash: string): boolean {
 function safeFailureMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : "";
   const safeMessages = new Set([
-    "A fresh screenshot could not be captured; Ash was not shown an image.",
+    "A fresh screenshot could not be captured; Rowan was not shown an image.",
     "Hangout was invalidated before the screenshot could be delivered",
     "Hangout was stopped before the approval response could be saved",
     "Hangout was invalidated before message persistence",
     "Hangout was invalidated before screenshot persistence",
-    "Ash did not return a reply for the screenshot-backed exchange",
+    "Rowan did not return a reply for the screenshot-backed exchange",
     "Hangout is not active",
     "A Hangout exchange is already in progress",
     "Hangout companion is offline",
@@ -71,7 +71,7 @@ async function captureAndReply(sessionId: string, generation: number, lease: str
   }
   if (!capture) {
     logBoundary("capture failure", sessionId, correlationId, startedAt);
-    const error = "A fresh screenshot could not be captured; Ash was not shown an image.";
+    const error = "A fresh screenshot could not be captured; Rowan was not shown an image.";
     await storage.failHangout(sessionId, generation, error);
     throw new Error(error);
   }
@@ -95,7 +95,7 @@ async function captureAndReply(sessionId: string, generation: number, lease: str
   if (!isFreshScreenCaptureCurrent(capture) || !(await storage.fenceHangout(sessionId, generation, lease))) {
     throw new Error("Hangout was invalidated before the screenshot could be delivered");
   }
-  if (!processed.trim()) throw new Error("Ash did not return a reply for the screenshot-backed exchange");
+  if (!processed.trim()) throw new Error("Rowan did not return a reply for the screenshot-backed exchange");
   const { message: ashMessage } = await storage.createFencedHangoutReply(
     sessionId, generation, lease, capture.activityId, correlationId, processed.trim(), capture.imageDataUrl,
   );
@@ -119,7 +119,7 @@ async function completeInvite(sessionId: string, generation: number, lease: stri
   if (!approval) {
     const friendlyFailure = "I couldn't get a clear yes or no, so the hangout won't start. You can ask again when you're ready.";
     await storage.createFencedHangoutMessage(sessionId, generation, lease, "ash", friendlyFailure);
-    await storage.setHangoutStatus(sessionId, generation, "idle", "Ash's invitation response did not contain a valid approval decision.");
+    await storage.setHangoutStatus(sessionId, generation, "idle", "Rowan's invitation response did not contain a valid approval decision.");
     return;
   }
   const approvalReply = await ashBridge.processHangoutReply(approval.reply);

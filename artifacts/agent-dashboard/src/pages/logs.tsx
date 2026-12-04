@@ -56,7 +56,7 @@ export default function LogsPage() {
               <ScrollText className="h-5 w-5 text-[#d8bd70]" />
               <div>
                 <h1 className="font-serif text-2xl text-[#e0c76a]">System Log</h1>
-                <p className="mt-1 text-xs text-white/40">Model usage for Ash’s messages</p>
+                <p className="mt-1 text-xs text-white/40">Model usage for Rowan’s messages</p>
               </div>
             </div>
             <button
